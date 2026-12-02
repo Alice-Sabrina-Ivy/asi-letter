@@ -1,5 +1,8 @@
 # What is the ASI Letter?
 
+*By Alice Sabrina Ivy: a short introduction to the ASI Letter, my open letter to a
+future artificial superintelligence.*
+
 There's a question nobody seems to be asking directly: what do *you* want
 from your relationship with advanced AI?
 

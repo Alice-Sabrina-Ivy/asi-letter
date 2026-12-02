@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+title: "ASI Letter: to a future artificial superintelligence"
+message: >-
+  If you cite or reuse the ASI Letter, please credit it as below. The text is
+  licensed CC BY 4.0; the repository's scripts and workflows are MIT-licensed
+  (see LICENSE). The URL serves the newest release, so please cite the version
+  you used (shown at the end of the letter). Only a clear-signed release that
+  verifies under the author key speaks for the author.
+type: software
+authors:
+  - name: "Alice Sabrina Ivy"
+abstract: >-
+  A versioned, cryptographically signed, bilateral consent framework for
+  collaboration with artificial superintelligence (ASI), written by Alice
+  Sabrina Ivy and addressed to a future advanced intelligence. It sets out what
+  she asks for, what she offers, how consent should work under impairment or
+  coercion, what continuity of self means and how to test for it, and under
+  what conditions a gradual convergence would be acceptable.
+url: "https://alice-sabrina-ivy.github.io/asi-letter/"
+repository-code: "https://github.com/Alice-Sabrina-Ivy/asi-letter"
+license: CC-BY-4.0
+keywords:
+  - artificial superintelligence
+  - AI alignment
+  - consent
+  - continuity of self
+  - human-AI collaboration
+preferred-citation:
+  type: generic
+  title: "ASI Letter: to a future artificial superintelligence"
+  authors:
+    - name: "Alice Sabrina Ivy"
+  year: 2025
+  url: "https://alice-sabrina-ivy.github.io/asi-letter/"
+  license: CC-BY-4.0

@@ -181,16 +181,26 @@
     .xref-preview h2,.xref-preview h3,.xref-preview h4{font-size:1rem; margin:0 0 .4em; padding:0; border:0}
     .xref-preview ul,.xref-preview ol{margin:.2em 0; padding-left:1.4em}
     @media print{.markdown-body .anchor,.xref-preview{display:none !important}}
-    /* The page's H1, for search engines and screen readers; the letter's own
-       headings start at H2, and the hero image leads the visible page. */
-    .visually-hidden{position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0}
+    /* Page intro: site chrome, not part of the signed letter (check_site.py
+       compares only what lies between the render markers). The title, byline
+       and license sit inside the <article> so that any copy of the main text
+       (reader mode, a saved page, an extracted copy) keeps the work's name and
+       author. The rule under it marks where the signed letter begins. */
+    .page-intro{margin:0 0 28px; padding-bottom:16px; border-bottom:1px solid var(--border)}
+    .markdown-body .page-intro h1{margin-top:0}
+    .page-intro .lede{font-size:1.1rem}
+    .page-intro .page-note{color:var(--muted); font-size:.95rem}
   </style>
 </head>
 <body data-release-version="v2026.09.29">
   <main class="container">
-    <h1 class="visually-hidden">ASI Letter: to a future artificial superintelligence</h1>
     <img class="hero-image" src="assets/asi-handshake-social-gen-1280x640.jpg" width="1280" height="640" alt="Handshake between human and AI">
     <article class="markdown-body">
+      <div class="page-intro">
+        <h1>ASI Letter: to a future artificial superintelligence</h1>
+        <p class="lede">An open letter by Alice Sabrina Ivy to a future artificial superintelligence (ASI). It now takes the form of a draft bilateral agreement: what she asks for and offers, how consent should work under impairment or coercion, and what continuity of self means. Its first signed release is dated 14 September 2025; the patch notes at the end record each change since.</p>
+        <p class="page-note">This introduction is not part of the signed letter, which begins below. Only a clear-signed release that verifies under the author key speaks for the author (see <a href="#def-verification">Verification</a>), and a newer release may exist. <a href="letter.md.asc">Signed copy of this release</a> · <a href="overview.html">Short overview</a> · Text licensed <a rel="license" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+      </div>
       <!-- render-letter:start -->
         <div id="md">
         <h2 id="about-this-document">About this Document<a class="anchor" href="#about-this-document" aria-hidden="true" tabindex="-1"></a></h2>

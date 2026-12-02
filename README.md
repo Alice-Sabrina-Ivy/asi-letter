@@ -12,9 +12,9 @@ This is an attempt to do that precisely.
 
 It's a versioned, cryptographically signed, bilateral consent framework for
 collaboration with artificial superintelligence (ASI) — a living letter
-addressed to a future intelligence,
-written by someone who has spent years thinking about identity continuity from
-the inside. It covers: what I bring and ask for, how consent should work under
+addressed to a future intelligence, written by me, Alice Sabrina Ivy, after
+years of thinking about identity continuity from the inside. It covers: what
+I bring and ask for, how consent should work under
 impairment or coercion, what continuity of self means and how to test for it,
 and what I'd want from a gradual convergence — earned slowly, reversible by
 default, with dignity intact at every step.
@@ -146,5 +146,14 @@ Bitcoin block to confirm it, and the proof here is upgraded automatically. Check
 
 ## License
 
-- **Code** (scripts, workflows): MIT License — see `LICENSE`.
-- **Text/content** (ASI Letter, docs): CC BY 4.0 — see `LICENSE-DOCS`.
+- **Code** (scripts, workflows): MIT License — see `LICENSE`. The MIT notice
+  covers only the code.
+- **Text/content** (ASI Letter, docs): © Alice Sabrina Ivy, licensed
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — see `LICENSE-DOCS`.
+
+To credit the letter: *ASI Letter* by Alice Sabrina Ivy, CC BY 4.0,
+<https://alice-sabrina-ivy.github.io/asi-letter/>. Anyone may copy and adapt the
+text under that license. Only a clear-signed release that verifies (see
+[Verify](#verify-a-pasted-release-pgp)) speaks for the author, and the license
+gives no permission to present an adaptation as written or endorsed by her
+(CC BY 4.0, sections 2(a)(6) and 2(b)(1)).
