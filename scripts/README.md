@@ -68,7 +68,10 @@ Each file entry also has a `url` that downloads it (`raw.githubusercontent.com`,
 `main` branch). Each release has a `label`, its version number such as `v1.4.1`,
 read from the newest release's patch notes, where every release is listed as
 `vX.Y.Z (YYYY-MM-DD)`. A release that the patch notes do not list gets no
-label, and nothing else changes.
+label, and nothing else changes. The newest release is the exception:
+`check_site.py` fails the build unless its own first patch-notes entry labels
+it, with its date and a version higher than the release before it (check 8
+below).
 
 ```
 python3 scripts/gen_releases_manifest.py [--output PATH] [--check]
@@ -249,13 +252,41 @@ that just regenerated everything. This check looks at the finished site:
 5. Every Table of Contents entry is a link.
 6. `docs/overview.html` says what `docs/overview.md` says, and its JSON-LD
    fingerprint matches `keys/FINGERPRINT`.
+7. Neither page writes a non-void element as `<a ... />`. A browser reads that as
+   a tag that never closes, which hides the text after it.
+8. The newest release by date is the letter's "Most recent", which the letter
+   defines as the release whose newest patch-notes entry carries the highest
+   version. Every script picks the newest release by date, so this keeps the two
+   the same:
+   * every `letter/ASI-Letter-v*.md` is named `ASI-Letter-vYYYY.MM.DD.md`,
+     zero-padded (some scripts read looser names, which the manifest skips);
+   * the newest release's first entry under `## Patch notes` is
+     `### vX.Y.Z (YYYY-MM-DD)`, dated as its file name, and `RELEASES.json` gives
+     it that label;
+   * its `**Version:**` line names the same version (v1.3.2's said v1.3.1);
+   * no other entry in its patch notes uses that version;
+   * that version is higher, compared as numbers (v1.10.0 comes after v1.9.0),
+     than every earlier release's version: each release's own newest entry, or
+     its `RELEASES.json` label when it has no entry of its own. (Comparing only
+     with the previous release would let two low releases in a row through.)
+
+   Only the newest release is checked, so the patch notes may still leave out
+   older releases. A failure stops the build before the commit and the deploy. A
+   signed release can't be edited: fix the draft and sign a corrected release in
+   its place.
+9. `docs/letter.md` and `docs/letter.md.asc` have the SHA-512 that
+   `RELEASES.json` records for its newest release. Stages 1, 2 and 5 each pick the
+   newest release on their own; this check makes them agree.
 
 ```
 python3 scripts/check_site.py
+python3 scripts/check_site.py --draft drafts/<draft>.md
 ```
 
 `--check` is accepted, and ignored, so `release.py` can run every stage the same
-way.
+way. `--draft` runs only check 8, on an unsigned draft taken as the next release
+and dated by its first patch-notes entry, so a label mistake is caught before
+signing. It is for local use; CI never passes it.
 
 ### `requirements.txt`
 

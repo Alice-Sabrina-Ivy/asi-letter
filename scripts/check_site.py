@@ -22,23 +22,39 @@ everything. Nothing looked at the finished page. This does, read-only:
    that as a tag that never closes, and it swallows the text after it. The words
    are all still in the file, so check 1 can't see it. This happened on
    2026-09-28: the heading "#" links hid every paragraph that followed a heading.
+8. The newest release by date is the letter's "Most recent", which the letter
+   defines as the release whose newest patch-notes entry carries the highest
+   version. Every script picks the newest file by the date in its name, so:
+   every release is named ASI-Letter-vYYYY.MM.DD.md (zero-padded); the newest
+   one's first patch-notes entry is "### vX.Y.Z (YYYY-MM-DD)" with the file's
+   date; its "**Version:**" line says the same version; no other entry in its
+   notes uses that version; and the version is higher, compared as numbers, than
+   every earlier release's (its own newest entry, or its RELEASES.json label).
+9. docs/letter.md and docs/letter.md.asc have the SHA-512 that RELEASES.json
+   records for its newest release. Stages 1, 2 and 5 each pick "newest" on their
+   own; this binds them.
 
 Usage:
     python3 scripts/check_site.py [--check]
+    python3 scripts/check_site.py --draft drafts/<draft>.md
 (--check is accepted so release.py can run every stage the same way; this
-script never writes anything.) Exit status 0 when every check passes.
+script never writes anything.) --draft runs only check 8, on an unsigned draft
+taken as the next release and dated by its first patch-notes entry, so a label
+mistake is caught before signing. It is for local use; CI never passes it.
+Exit status 0 when every check passes.
 """
 
 from __future__ import annotations
 
 import argparse
 import difflib
+import hashlib
 import html
 import json
 import re
 import sys
 from pathlib import Path
-from typing import Iterable, List
+from typing import Dict, Iterable, List, Optional, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DOCS = REPO_ROOT / "docs"
@@ -58,6 +74,8 @@ SINGLE_MARKERS = (
 def parse_args(argv: Iterable[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Accepted for release.py; no effect.")
+    parser.add_argument("--draft", type=Path, metavar="PATH",
+                        help="Check only the version label of an unsigned draft, as the next release.")
     return parser.parse_args(list(argv))
 
 
@@ -108,9 +126,12 @@ def compare(name: str, page: List[str], source: List[str], errors: List[str]) ->
 
 # --- checks --------------------------------------------------------------------
 
+def manifest_releases() -> List[dict]:
+    return json.loads((REPO_ROOT / "letter" / "RELEASES.json").read_text(encoding="utf-8"))["releases"]
+
+
 def latest_release() -> dict:
-    manifest = json.loads((REPO_ROOT / "letter" / "RELEASES.json").read_text(encoding="utf-8"))
-    return max(manifest["releases"], key=lambda r: r["version"])
+    return max(manifest_releases(), key=lambda r: r["version"])
 
 
 def check_index(errors: List[str]) -> None:
@@ -202,15 +223,193 @@ def check_overview(errors: List[str]) -> None:
         errors.append(f"overview.html: JSON-LD fingerprint {declared} does not match keys/FINGERPRINT {fingerprint}")
 
 
+# --- release order (check 8) and published copies (check 9) ---------------------
+
+RE_RELEASE_NAME = re.compile(r"ASI-Letter-v(\d{4})\.(\d{2})\.(\d{2})\.md")
+# How patch notes name a release: "### v1.4.2 (2026-09-29)", "* **v1.4.0 (2026-09-25):**".
+RE_LABEL = re.compile(r"\bv(\d+\.\d+\.\d+) \((\d{4})-(\d{2})-(\d{2})\)")
+RE_FIRST_ENTRY = re.compile(r"### (v\d+\.\d+\.\d+) \((\d{4})-(\d{2})-(\d{2})\)[ \t]*")
+RE_HEADING = re.compile(r"(?m)^#{1,6}[ \t].*$")
+SIGNED_FIX = "Fix the draft and sign a corrected release to replace this one; never edit a signed file."
+DRAFT_FIX = "Fix the draft before signing it."
+
+
+def version_key(label: str) -> Tuple[int, ...]:
+    """Compare versions as numbers, so v1.10.0 comes after v1.9.0."""
+
+    return tuple(int(part) for part in label.lstrip("v").split("."))
+
+
+def own_label(text: str) -> Optional[str]:
+    """A release's own newest patch-notes version. Releases up to v1.2.5 put it in
+    the heading ("## Patch notes — v1.2.5 (2026-03-11)"), later ones in the first
+    heading under it ("### v1.4.2 (2026-09-29)"). None when there is no vX.Y.Z
+    entry: the first three releases have none of their own (signed as v1.0, v1.01
+    and v1.02), so the newest release's record labels them."""
+
+    heading = re.search(r"(?m)^## Patch notes\b.*$", text)
+    if heading is None:
+        return None
+    line = heading.group(0)
+    if line.rstrip() == "## Patch notes":
+        entry = RE_HEADING.search(text, heading.end())
+        line = entry.group(0) if entry else ""
+    match = RE_LABEL.search(line)
+    return f"v{match.group(1)}" if match else None
+
+
+def label_problems(letter: Path, labels: Dict[str, Optional[str]], draft: Optional[Path] = None) -> List[str]:
+    """Why the newest release by date might not be the letter's "Most recent" (check 8).
+
+    ``labels`` maps release dates (YYYY.MM.DD) to their labels in RELEASES.json.
+    With ``draft``, the draft is checked as the next release, dated by its first
+    patch-notes entry, instead of the newest release in ``letter``.
+    """
+
+    problems: List[str] = []
+    releases: List[Tuple[str, Path]] = []
+    for path in letter.glob("ASI-Letter-v*.md"):
+        match = RE_RELEASE_NAME.fullmatch(path.name)
+        if match:
+            releases.append((".".join(match.groups()), path))
+        else:
+            problems.append(
+                f"letter/{path.name} is not named ASI-Letter-vYYYY.MM.DD.md, so the scripts disagree on "
+                "whether it is the newest release. Upload it and its .asc again under a zero-padded name "
+                "and delete this copy (the file name is not part of what was signed)."
+            )
+    releases.sort()
+    if draft is not None:
+        name, text, fix = str(draft), draft.read_text(encoding="utf-8"), DRAFT_FIX
+        previous = releases[-1] if releases else None
+    elif releases:
+        (date, path), previous = releases[-1], (releases[-2] if len(releases) > 1 else None)
+        name, text, fix = f"letter/{path.name}", path.read_text(encoding="utf-8"), SIGNED_FIX
+    else:
+        return problems
+
+    heading = re.search(r"(?m)^## Patch notes[ \t]*$", text)
+    entry = RE_HEADING.search(text, heading.end()) if heading else None
+    first = RE_FIRST_ENTRY.fullmatch(entry.group(0)) if entry else None
+    if first is None:
+        found = repr(entry.group(0)) if entry else "no entry" if heading else "no line '## Patch notes'"
+        problems.append(
+            f"{name}: the first entry under '## Patch notes' must name this release as "
+            f"'### vX.Y.Z (YYYY-MM-DD)'; found {found}. {fix}"
+        )
+        return problems
+    label, entry_date = first.group(1), ".".join(first.group(2, 3, 4))
+    shown_date = "-".join(first.group(2, 3, 4))
+
+    if draft is not None:
+        if previous and entry_date <= previous[0]:
+            problems.append(
+                f"{name}: its first patch-notes entry is dated {shown_date}, not after the newest release "
+                f"({previous[0]}). A release is named, and picked as the newest, by that date. {fix}"
+            )
+    elif entry_date != date:
+        problems.append(
+            f"{name}: its first patch-notes entry, '{entry.group(0).strip()}', is dated {shown_date}, but the "
+            f"file is dated {date}. A new release needs its own first entry, with its own date. {fix}"
+        )
+    elif labels.get(date) != label:
+        given = f"the label {labels[date]}" if labels.get(date) else "no label"
+        problems.append(
+            f"letter/RELEASES.json gives the {date} release {given}, not {label}. Regenerate it with "
+            f"scripts/release.py; if that does not help, another "
+            f"'vX.Y.Z ({shown_date})' earlier in {name} names this release first."
+        )
+
+    versions = [found or "nothing" for found in re.findall(r"(?m)^\*\*Version:\*\*[ \t]*(\S*)", text)]
+    if not versions or any(version != label for version in versions):
+        said = f"says {', '.join(versions)}" if versions else "is missing"
+        problems.append(
+            f"{name}: its '**Version:**' line {said}, but its first patch-notes entry is {label}; "
+            f"the two must match. {fix}"
+        )
+
+    notes = text[heading.end():]
+    end = re.search(r"(?m)^## ", notes)
+    named = RE_LABEL.findall(notes[:end.start()] if end else notes)
+    dates = ["-".join(found[1:]) for found in named if f"v{found[0]}" == label]
+    if len(dates) > 1:
+        problems.append(
+            f"{name}: {label} names {len(dates)} patch-notes entries ({', '.join(dates)}); "
+            f"each version names one release. {fix}"
+        )
+
+    if previous:
+        before, earlier = previous
+        known, source = own_label(earlier.read_text(encoding="utf-8")), "its own newest patch-notes entry"
+        if known is None:
+            known = labels.get(before)
+            source = "RELEASES.json, as that file has no 'vX.Y.Z (YYYY-MM-DD)' entry of its own"
+        if known is None:
+            problems.append(
+                f"cannot tell which version the previous release letter/{earlier.name} is: it has no "
+                f"'vX.Y.Z (YYYY-MM-DD)' patch-notes entry and RELEASES.json gives it no label. List it in "
+                f"{name}'s patch notes as 'vX.Y.Z ({before.replace('.', '-')})'. {fix}"
+            )
+        elif version_key(label) <= version_key(known):
+            problems.append(
+                f"{name}: {label} is not higher than {known}, the version of the previous release "
+                f"letter/{earlier.name} (from {source}). The letter counts the highest version as the most "
+                f"recent release, while the site publishes the newest date. {fix}"
+            )
+        # "Most recent" is the highest version of all, not only the previous release's:
+        # two low releases in a row must not pass because each beats the one before.
+        highest = max(
+            ((version_key(found), found, path.name) for day, path in (releases if draft is not None else releases[:-1])
+             for found in [own_label(path.read_text(encoding="utf-8")) or labels.get(day)] if found),
+            default=None,
+        )
+        if highest and (known is None or highest[0] > version_key(known)) and version_key(label) <= highest[0]:
+            problems.append(
+                f"{name}: {label} is not higher than {highest[1]}, the highest earlier version "
+                f"(letter/{highest[2]}). The letter counts the highest version as the most recent release, "
+                f"while the site publishes the newest date. {fix}"
+            )
+    return problems
+
+
+def check_published_copies(errors: List[str], latest: dict, docs: Path = DOCS) -> None:
+    """docs/letter.md and docs/letter.md.asc must be the manifest's newest release (check 9)."""
+
+    for key, copy in (("md", "letter.md"), ("asc", "letter.md.asc")):
+        recorded = (latest.get("files") or {}).get(key) or {}
+        path = docs / copy
+        actual = hashlib.sha512(path.read_bytes()).hexdigest() if path.is_file() else None
+        if actual is None or actual != recorded.get("sha512"):
+            errors.append(
+                f"docs/{copy} is not {recorded.get('path', 'the ' + key + ' file')}, the newest release in "
+                "letter/RELEASES.json (SHA-512 differs). Run scripts/release.py again; if this persists, "
+                "the scripts disagree on which release is the newest."
+            )
+
+
 def main(argv: Iterable[str]) -> int:
-    parse_args(argv)
-    errors: List[str] = []
-    check_index(errors)
-    check_overview(errors)
+    args = parse_args(argv)
+    if args.draft is not None and not args.draft.is_file():
+        print(f"FAIL {args.draft}: no such file")
+        return 1
+    labels = {release["version"]: release.get("label") for release in manifest_releases()}
+    errors = label_problems(REPO_ROOT / "letter", labels, args.draft)
+    if args.draft is None:
+        check_published_copies(errors, latest_release())
+        check_index(errors)
+        check_overview(errors)
     if errors:
         for error in errors:
             print(f"FAIL {error}")
         return 1
+    if args.draft is not None:
+        text = args.draft.read_text(encoding="utf-8")
+        notes = re.search(r"(?m)^## Patch notes[ \t]*$", text)
+        first = RE_FIRST_ENTRY.search(text, notes.end())
+        release = f"ASI-Letter-v{'.'.join(first.group(2, 3, 4))}.md"
+        print(f"  {args.draft}: its version, date and **Version:** line follow the newest release. "
+              f"Name it {release} before signing, and upload it with {release}.asc.")
+        return 0
     print("  site shows exactly the signed text; markers, links and contents check out")
     return 0
 

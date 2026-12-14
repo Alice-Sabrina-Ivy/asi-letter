@@ -128,7 +128,12 @@ The pipeline runs these stages in order, stopping on first failure:
 7. `gen_timestamp_footer.py` — rebuild the Bitcoin timestamp footer in `docs/index.html`
 8. `check_site.py` — read-only check of the finished site. It confirms that the page
    shows exactly the words of the signed letter, that its markers, in-page links and
-   Table of Contents hold, and that `overview.html` matches `overview.md`
+   Table of Contents hold, and that `overview.html` matches `overview.md`. It also
+   confirms that the newest release by date is the letter's "Most recent" (highest
+   version): its first patch-notes entry is `### vX.Y.Z (YYYY-MM-DD)` with the file's
+   date, its `**Version:**` line matches, and the version is higher than the previous
+   release's. Last, it confirms that `docs/letter.md` and `docs/letter.md.asc` are the
+   manifest's newest release (SHA-512)
 
 Individual stages can be skipped with `--skip-sync`, `--skip-manifest`, `--skip-metadata`, `--skip-render`, `--skip-artifacts`, `--skip-discovery`, `--skip-timestamp`, `--skip-site-check`.
 
@@ -150,7 +155,7 @@ everything. Stage 8 is the one that looks at the result.
 | `python3 scripts/publish_latest_artifacts.py [--check]` | Publish signature/proof/key/manifest to `docs/` under stable names |
 | `python3 scripts/gen_discovery.py [--check]` | Regenerate `docs/sitemap.xml`, `docs/llms.txt`, `docs/.nojekyll` |
 | `python3 scripts/gen_timestamp_footer.py [--check]` | Rebuild the Bitcoin timestamp footer between the `OTS-START/END` markers |
-| `python3 scripts/check_site.py` | Check the finished site (read-only): the page shows exactly the signed words; markers, in-page links and the Table of Contents hold; `overview.html` matches `overview.md` |
+| `python3 scripts/check_site.py [--draft PATH]` | Check the finished site (read-only): the page shows exactly the signed words; markers, in-page links and the Table of Contents hold; `overview.html` matches `overview.md`; the newest release's label, date and `**Version:**` line agree and its version is the highest; `docs/letter.md` and `.asc` are the manifest's newest. `--draft drafts/<file>.md` checks only the label of an unsigned draft, before Alice signs it (local only) |
 | `python3 scripts/ping_indexnow.py [--dry-run]` | Announce updated URLs to search engines (run by CI after a release commit) |
 | `python3 scripts/archive_release.py [--dry-run]` | Submit repo + site to public archives (run by CI on new letters and weekly) |
 | `python3 scripts/find_latest_ots.py <dir>` | Output info about the newest `.ots` proof |
