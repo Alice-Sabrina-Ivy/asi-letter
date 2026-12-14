@@ -159,6 +159,7 @@ everything. Stage 8 is the one that looks at the result.
 | `python3 scripts/ping_indexnow.py [--dry-run]` | Announce updated URLs to search engines (run by CI after a release commit) |
 | `python3 scripts/archive_release.py [--dry-run]` | Submit repo + site to public archives (run by CI on new letters and weekly) |
 | `python3 scripts/find_latest_ots.py <dir>` | Output info about the newest `.ots` proof |
+| `python3 scripts/proof_status.py [--missing] [--pending]` | List releases with no proof and proofs with no Bitcoin attestation yet, oldest first: what `release.yml` stamps and upgrades (read-only, offline) |
 | `bash scripts/verify-clearsign.sh` | Verify all `letter/*.asc` against `keys/FINGERPRINT` (binds to the key, rejects expired/revoked, checks payloads and proof digests) |
 | `python3 scripts/check_signed_payload.py` | Verify each `letter/*.md` is the text its `.asc` actually signed |
 | `python3 scripts/check_ots_digest.py` | Verify each `letter/*.asc.ots` timestamps its `.asc`'s current bytes (a re-uploaded `.asc` keeps its old proof otherwise) |
@@ -237,8 +238,9 @@ which chained through `workflow_run` hops. That design committed three times per
 release, triggered three Pages deploys, and spent minutes waiting on itself.
 
 The jobs, in order:
-1. **`build`** stamps any `.asc` without an `.ots` and upgrades the **newest**
-   release's proof. It runs `release.py`, then `--check`, then
+1. **`build`** stamps any `.asc` without an `.ots` and upgrades **every** proof
+   still without a Bitcoin attestation (`scripts/proof_status.py` lists them),
+   not just the newest release's. It runs `release.py`, then `--check`, then
    `assert_generated_paths.sh`. It makes ONE commit tagged `[release-auto]`, and
    packages `docs/` (minus `AGENTS.md`) for Pages. Before any of that, it runs
    `verify-clearsign.sh`: every letter must be signed by the trusted, unexpired key
@@ -271,8 +273,14 @@ Rules that keep this safe:
   disabled workflow runs on no trigger at all, push included. Keeping the crons
   in a separate caller means a lapse can only pause the hourly proof check and the
   weekly archive. It can never stop publishing. `release.yml` re-enables
-  `scheduled.yml` on every push. The proof check exits in seconds once the newest
+  `scheduled.yml` on every push. The proof check exits in seconds once every
   proof is attested. GitHub runs schedules best-effort, often hours apart.
+- **The early exit runs on the runner's own Python.** The "Anything to do?" step
+  runs before `actions/setup-python`, on ubuntu-24.04's `python3` (3.12), so an
+  hourly run with nothing to do stays fast. `scripts/proof_status.py` and what it
+  imports (`gen_timestamp_footer.py`, `sync_docs_with_latest.py`) must stay
+  3.12-compatible. `tests/test_proof_status.py` parses them as 3.12, and
+  `verify-releases.yml` runs the tests on that same `python3`.
 - **`ots upgrade` leaves a `<proof>.bak`** whenever it changes a proof. The build
   deletes it, and `.gitignore` ignores `*.ots.bak`. Otherwise the generated-paths
   guard would reject it and block every upgrade.

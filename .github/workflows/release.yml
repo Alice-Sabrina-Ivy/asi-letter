@@ -2,7 +2,7 @@ name: release
 
 # One pass per change, from push to the live site:
 #
-#   build           timestamp new releases, upgrade the newest proof, regenerate
+#   build           timestamp new releases, upgrade every pending proof, regenerate
 #                   every artifact, make ONE commit, package docs/ for Pages
 #   deploy          publish the site (GitHub Pages, source "GitHub Actions")
 #   then, after the deploy:
@@ -91,22 +91,23 @@ jobs:
 
       - name: Anything to do?
         id: pre
-        # Scheduled runs exist only to upgrade a pending proof. When every release
-        # has a proof and the newest already carries a Bitcoin attestation, stop
-        # here instead of running the pipeline.
+        # Scheduled runs exist only to stamp a missing proof or upgrade a pending
+        # one, of any release, not only the newest. When every release has a
+        # proof and every proof carries a Bitcoin attestation, the helper prints
+        # nothing and the run stops here instead of running the pipeline. It reads
+        # local files only; no network.
+        # This step runs before setup-python, on the runner's own python3 (3.12),
+        # so scripts/proof_status.py and everything it imports must stay 3.12
+        # compatible (tests/test_proof_status.py checks it).
         run: |
-          python3 - <<'PY'
-          import glob, os
-          tag = bytes.fromhex("0588960d73d71901")  # OpenTimestamps Bitcoin attestation
-          ascs = sorted(glob.glob("letter/ASI-Letter-v*.md.asc"))
-          missing = [a for a in ascs if not os.path.exists(a + ".ots")]
-          newest = ascs[-1] if ascs else ""
-          final = bool(newest) and os.path.exists(newest + ".ots") and tag in open(newest + ".ots", "rb").read()
-          skip = os.environ["GITHUB_EVENT_NAME"] == "schedule" and not missing and final
-          print(f"newest={newest or '-'} missing_proofs={len(missing)} finalized={final} -> {'nothing to do' if skip else 'run'}")
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write(f"run={'false' if skip else 'true'}\n")
-          PY
+          set -euo pipefail
+          work="$(python3 scripts/proof_status.py)"
+          run=true
+          if [[ "$GITHUB_EVENT_NAME" == "schedule" && -z "$work" ]]; then
+            run=false
+          fi
+          printf 'Proofs to stamp or upgrade:\n%s\n' "${work:-none}"
+          echo "run=$run" | tee -a "$GITHUB_OUTPUT"
 
       - uses: actions/setup-python@v6
         if: steps.pre.outputs.run == 'true'
@@ -140,7 +141,7 @@ jobs:
         if: steps.pre.outputs.run == 'true'
         run: git status --porcelain --untracked-files=all > "$RUNNER_TEMP/tree-before.txt"
 
-      - name: Timestamp new releases; upgrade the newest proof
+      - name: Timestamp new releases; upgrade pending proofs
         if: steps.pre.outputs.run == 'true'
         run: |
           set -euo pipefail
@@ -156,27 +157,31 @@ jobs:
               fi
             fi
           done
-          # Only the newest release's proof is upgraded; older ones are final.
-          ascs=(letter/ASI-Letter-v*.md.asc)
-          if (( ${#ascs[@]} )); then
-            newest="$(printf '%s\n' "${ascs[@]}" | sort | tail -n1)"
-            if [[ -f "$newest.ots" ]]; then
-              # A pending proof makes `ots upgrade` exit non-zero with "Timestamp
-              # not complete"; anything else (including a stalled calendar, cut off
-              # by timeout) is a real failure and must be visible.
-              if out="$(timeout 180 ots upgrade "$newest.ots" 2>&1)"; then
-                echo "$out"
-              elif grep -q "not complete" <<< "$out"; then
-                echo "Proof for $newest is still pending Bitcoin confirmation."
-              else
-                echo "$out"
-                echo "::warning::ots upgrade failed for $newest (see the log above)"
-              fi
-              # `ots upgrade` keeps the previous proof as <proof>.bak whenever it
-              # changes the proof. It is not an artifact and would trip the guard.
-              rm -f -- "$newest.ots.bak"
+          # Upgrade every proof that has no Bitcoin attestation yet, oldest first.
+          # Not only the newest: a release published before the previous one's
+          # proof confirmed would otherwise leave that proof pending for good.
+          # Complete proofs are skipped by a local check, so they cost nothing.
+          # One `ots upgrade` per proof: given several files it stops at the first
+          # incomplete one.
+          list="$(python scripts/proof_status.py --pending)"
+          readarray -t pending <<< "$list"
+          for proof in "${pending[@]}"; do
+            [[ -n "$proof" ]] || continue
+            # A pending proof makes `ots upgrade` exit non-zero with "Timestamp
+            # not complete"; anything else (including a stalled calendar, cut off
+            # by timeout) is a real failure and must be visible.
+            if out="$(timeout 180 ots upgrade "$proof" 2>&1)"; then
+              echo "$out"
+            elif grep -q "not complete" <<< "$out"; then
+              echo "Proof $proof is still pending Bitcoin confirmation."
+            else
+              echo "$out"
+              echo "::warning::ots upgrade failed for $proof (see the log above)"
             fi
-          fi
+            # `ots upgrade` keeps the previous proof as <proof>.bak whenever it
+            # changes the proof. It is not an artifact and would trip the guard.
+            rm -f -- "$proof.bak"
+          done
 
       - name: Regenerate release artifacts
         if: steps.pre.outputs.run == 'true'

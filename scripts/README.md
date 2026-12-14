@@ -372,10 +372,44 @@ A missing proof passes, with a note, because `release.yml` runs this check befor
 it stamps. A proof of different bytes fails rather than being restamped
 automatically: for an old release, restamping moves its timestamp to today, and
 that should be a decision. To fix a failure, replace the proof with one of the
-current file, or restore the bytes the proof covers. For the newest release,
-deleting the stale proof is enough: the release workflow then stamps the current
-file. For an older release, push a replacement only after `ots upgrade` has
-completed it, because the workflow upgrades only the newest release's proof.
+current file, or restore the bytes the proof covers. Deleting the stale proof is
+enough for any release: the release workflow then stamps the current file and
+upgrades the new proof once Bitcoin confirms it, as it does every pending proof.
+For an older release, though, that restamps it with today's date, which moves its
+timestamp. A replacement pushed by hand no longer needs `ots upgrade` first.
+
+### `proof_status.py`
+
+Lists the proofs that still need work: each `letter/ASI-Letter-v*.md.asc` with no
+`.asc.ots` (`--missing`) and each proof with no Bitcoin attestation yet
+(`--pending`); with neither flag, both. One path per line, relative to the
+repository root, oldest release first; nothing when there is no work. Read-only
+and offline; exits 0 whether or not there is work.
+
+```
+python3 scripts/proof_status.py [--missing] [--pending] [--letter-dir PATH]
+```
+
+`release.yml` uses it twice. The "Anything to do?" step skips a scheduled run
+only when it prints nothing, and the build runs `ots upgrade` on each `--pending`
+proof, one call per proof (given several files, the client stops at the first
+incomplete one). The workflow used to upgrade only the newest release's proof,
+so an older proof still pending when a newer release arrived would never have
+confirmed.
+
+Two details worth keeping:
+
+* **"Pending" means no Bitcoin attestation.** It is the footer's definition
+  (`gen_timestamp_footer.block_heights()` finds no block), which is also what
+  `ots upgrade` treats as incomplete. Committed proofs keep their calendars'
+  pending attestations beside the Bitcoin one, so looking for those would
+  upgrade every proof forever.
+* **It runs on Python 3.12.** The "Anything to do?" step runs before
+  `actions/setup-python`, on the runner's own `python3` (3.12 on ubuntu-24.04).
+  This script and what it imports (`gen_timestamp_footer.py`,
+  `sync_docs_with_latest.py`) must stay 3.12-compatible.
+  `tests/test_proof_status.py` parses them as 3.12, and `verify-releases.yml`
+  runs the tests on that same `python3`.
 
 ### `find_latest_ots.py`
 
@@ -401,17 +435,18 @@ GitHub Actions keeps the repository healthy and the published site current:
 
 * **`release.yml`** (push to `letter/**`, `keys/**`, `scripts/**`, `docs/**` or
   `.github/scripts/**` on `main`; hourly via `scheduled.yml`; manual): one pass from change
-  to live site. The `build` job timestamps any new `.asc`, upgrades the newest
-  proof, runs `release.py`, checks it with `--check` and
+  to live site. The `build` job timestamps any new `.asc`, upgrades every proof
+  that is still pending, runs `release.py`, checks it with `--check` and
   `assert_generated_paths.sh`, and makes **one** commit tagged `[release-auto]`.
   The `deploy` job publishes `docs/` to GitHub Pages (source: GitHub Actions).
   After that, `github-release` refreshes the GitHub Release (when the manifest,
   a proof or the key changed), `announce` pings IndexNow, and `archive` submits
   to Software Heritage and the Wayback Machine. The hourly run exits in seconds
-  once the newest proof carries its Bitcoin attestation.
+  once every proof carries its Bitcoin attestation.
 * **`verify-releases.yml`** (push/PR, any branch): runs
   `scripts/verify-clearsign.sh` to ensure every committed clear-signed letter
-  validates against the trusted fingerprint.
+  validates against the trusted fingerprint, then the regression tests in
+  `tests/` on the runner's own `python3`.
 * **`auto-release-latest-letter.yml`** (called by `release.yml`; push to
   `README.md`/licenses; manual): publishes the GitHub Release.
 * **`archive-release.yml`** (called by `release.yml`; weekly via `scheduled.yml`;
