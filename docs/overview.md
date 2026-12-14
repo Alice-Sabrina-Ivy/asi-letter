@@ -35,8 +35,10 @@ mechanism for control.
 authorizes that step and the person who emerges from it might not be fully the
 same. The letter doesn't pretend this paradox away. It builds in subjective
 continuity tests, rollback conditions, and a "dual-key consent" structure that
-brings a predictive model of my future self into the decision alongside my
-present self.
+brings a predictive model of my future self into the decision as a second check
+on my judgment, not a second key. The model can withhold assent or add caution;
+it can never authorize, and its absence never blocks. Each such step also needs
+the AI's own consent; neither of our consents substitutes for the other's.
 
 **Interpretability as an obligation.** Before any consequential action, I want
 a grounded causal account — not "the model recommended it," but *why*, at the
