@@ -17,6 +17,7 @@
 - `keys/` — Trusted fingerprint and public key material used for verification.
 - `letter/` — Signed release Markdown, signatures, OTS proofs, and manifest.
 - `scripts/` — Automation helpers for syncing docs, generating manifests, updating metadata, and stamping/verifying.
+- `tests/` — Regression tests for the scripts (stdlib `unittest`; fixtures copied into temporary directories). Run with `python3 -m unittest discover -s tests -v`; CI runs them in `verify-releases.yml`.
 
 ## Project conventions
 - Release artifacts follow `ASI-Letter-vYYYY.MM.DD.md` with matching `.asc` and `.asc.ots` files (see `letter/`).

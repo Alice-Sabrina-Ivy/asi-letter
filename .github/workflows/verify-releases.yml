@@ -11,3 +11,5 @@ jobs:
       - uses: actions/checkout@v5
       - name: Verify fingerprints and signatures
         run: bash scripts/verify-clearsign.sh
+      - name: Regression tests (standard library only, read-only)
+        run: python3 -m unittest discover -s tests -v

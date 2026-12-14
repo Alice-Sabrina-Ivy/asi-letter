@@ -54,6 +54,7 @@ asi-letter/
 ├── docs/             # Static site assets (index.html, letter.md, robots.txt, sitemap)
 ├── keys/             # Trusted fingerprint and public key material
 ├── scripts/          # Release, verification, and OTS automation scripts
+├── tests/            # Regression tests (stdlib unittest, temporary fixtures)
 ├── .github/
 │   ├── workflows/    # GitHub Actions CI/CD workflows
 │   └── scripts/      # CI helpers (generated-paths list and its guard)
@@ -107,6 +108,7 @@ See [scripts/README.md](scripts/README.md) for full documentation.
 ```sh
 python3 scripts/release.py --check
 bash scripts/verify-clearsign.sh
+python3 -m unittest discover -s tests -v
 ```
 
 ### Full release pipeline (regenerates all derived artifacts)
@@ -350,7 +352,7 @@ job is the only thing that updates the live site. See **Release workflow (single
 |---|---|---|
 | `release.yml` | push to `main` on `letter/**`, `keys/**`, `scripts/**`, `docs/**`, `.github/scripts/**` or itself; called by `scheduled.yml`; manual (optional forced deploy) | Stamps and upgrades proofs, runs `release.py`, makes one commit tagged `[release-auto]`, deploys Pages, then updates the GitHub Release, pings IndexNow and archives |
 | `scheduled.yml` | hourly (proof check); weekly (archive) | The repo's only schedule. Calls `release.yml` and `archive-release.yml`, and is re-enabled by every push (see **Release workflow (single pass)**) |
-| `verify-releases.yml` | push / PR (any branch) | Runs `verify-clearsign.sh` — safety net for signature integrity |
+| `verify-releases.yml` | push / PR (any branch) | Runs `verify-clearsign.sh` — safety net for signature integrity — and the regression tests in `tests/` |
 | `auto-release-latest-letter.yml` | called by `release.yml`; push to `README.md`/licenses; manual | Creates/updates the GitHub Release tagged as "latest". Publishes only when `RELEASES.json`'s newest entry matches the newest letter on disk **and** carries an `.ots` proof |
 | `archive-release.yml` | called by `release.yml` after a deploy that changed the letter or its proof; weekly via `scheduled.yml`; manual | Submits the repo to Software Heritage and (with credentials) the site to the Wayback Machine. Failures show as warnings, never fail the build |
 | `sync-readme-fingerprint.yml` | push to `keys/FINGERPRINT`, manual | Normalizes fingerprint and patches `README.md` |

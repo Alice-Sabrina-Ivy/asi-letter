@@ -25,6 +25,16 @@ has four (915041, 915042, 915046, 915128). The claim is "existed prior to this
 block", so the EARLIEST attestation is the tightest true statement. The older
 helper (.github/scripts/extract_block_height.py, since removed) reported the
 highest, which is still true but weaker.
+
+THE PROOF OF THE RELEASE ON THE PAGE, NOT THE NEWEST PROOF FILE
+"This version" means the release docs/letter.md shows, so the release is chosen
+by the same rule that put it there (sync_docs_with_latest.discover_latest), and
+its proof is that release's own .md.asc.ots. When a stamp fails, release.yml
+publishes the release with no proof yet, and picking the newest proof FILE
+would then put the previous release's block under the new letter (v1.4.1's
+969046 under v1.4.2 in a 2026-12-14 reproduction; it never shipped). A missing
+proof reads as pending. "The first release" is likewise the oldest release,
+not the oldest proof file.
 """
 
 from __future__ import annotations
@@ -34,6 +44,10 @@ import re
 import sys
 from pathlib import Path
 from typing import Iterable, List, Optional, Tuple
+
+# Also importable as scripts.gen_timestamp_footer and from gen_discovery.py.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sync_docs_with_latest import _parse_version, discover_latest  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 START = "<!-- OTS-START -->"
@@ -99,26 +113,23 @@ def block_heights(ots_path: Path) -> List[int]:
     return sorted(set(heights))
 
 
-def _version(path: Path) -> Optional[Tuple[int, int, int]]:
-    name = path.name
-    if not name.startswith("ASI-Letter-v") or not name.endswith(".md.asc.ots"):
-        return None
-    parts = name[len("ASI-Letter-v") : -len(".md.asc.ots")].split(".")
-    if len(parts) != 3 or not all(p.isdigit() for p in parts):
-        return None
-    return tuple(int(p) for p in parts)  # type: ignore[return-value]
+def _proof(md_path: Path) -> Path:
+    return md_path.with_name(md_path.name + ".asc.ots")
 
 
 def discover(letter_dir: Path):
-    proofs = []
-    for path in letter_dir.glob("ASI-Letter-v*.md.asc.ots"):
-        version = _version(path)
+    """(version, proof path) for the first release and for the one on the page.
+
+    Each proof path is that release's own, and it may not exist yet.
+    """
+    current = discover_latest(letter_dir)
+    releases = []
+    for md_path in letter_dir.glob("ASI-Letter-v*.md"):
+        version = _parse_version(md_path)
         if version is not None:
-            proofs.append((version, path))
-    if not proofs:
-        return None, None
-    proofs.sort()
-    return proofs[0], proofs[-1]
+            releases.append((version, md_path))
+    first_version, first_md = min(releases)
+    return (first_version, _proof(first_md)), (current.version, _proof(current.source_md))
 
 
 def _fmt(version: Tuple[int, int, int]) -> str:
@@ -128,22 +139,19 @@ def _fmt(version: Tuple[int, int, int]) -> str:
 def render_footer(letter_dir: Path) -> str:
     first, latest = discover(letter_dir)
 
-    if latest is None:
-        line = "Bitcoin anchoring pending. Proof will update automatically."
+    heights = block_heights(latest[1])  # [] while the proof is missing or pending
+    if heights:
+        height = heights[0]  # earliest attestation = tightest true claim
+        line = (
+            f'This version is anchored in Bitcoin block '
+            f'<a href="{EXPLORER}{height}" rel="noopener" target="_blank">'
+            f"<strong>{height}</strong></a>, attesting that it existed prior to that block."
+        )
     else:
-        heights = block_heights(latest[1])
-        if heights:
-            height = heights[0]  # earliest attestation = tightest true claim
-            line = (
-                f'This version is anchored in Bitcoin block '
-                f'<a href="{EXPLORER}{height}" rel="noopener" target="_blank">'
-                f"<strong>{height}</strong></a>, attesting that it existed prior to that block."
-            )
-        else:
-            line = "Bitcoin anchoring pending. Proof will update automatically."
+        line = "Bitcoin anchoring pending. Proof will update automatically."
 
     extra = ""
-    if first is not None and latest is not None and first[0] != latest[0]:
+    if first[0] != latest[0]:
         first_heights = block_heights(first[1])
         if first_heights:
             extra = (

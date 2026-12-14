@@ -213,8 +213,15 @@ used to be assembled with `printf` inside `ots-upgrade.yml` from a height read
 out of a *second, independent* `ots upgrade` on a `/tmp` copy — two sources of
 truth for one claim — so the page could disagree with the published proof.
 
-Two details worth keeping:
+Three details worth keeping:
 
+* **"This version" is the release the page shows.** The release comes from
+  `sync_docs_with_latest.discover_latest` (the rule that wrote `docs/letter.md`),
+  and the block from that release's own `.md.asc.ots`. If the proof is missing
+  (a failed stamp) or not yet in Bitcoin, the footer says pending. It never falls
+  back to the newest proof that exists, which would put the previous release's
+  block under the new letter. "The first release" is the oldest release; its line
+  is left out while that release has no Bitcoin attestation.
 * **No dependency on the opentimestamps client.** A Bitcoin attestation is a
   fixed 8-byte tag followed by two varints, so heights are read straight from the
   bytes. Verified to agree exactly with the library on every proof in the repo.
