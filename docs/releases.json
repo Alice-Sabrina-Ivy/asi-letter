@@ -1,6 +1,6 @@
 {
   "schema": "asi-letter/releases#2",
-  "updated": "2026-12-16T03:50:47Z",
+  "updated": "2026-12-16T07:27:38Z",
   "key": {
     "fingerprint_current": "2C101FA70F42F93052F82FC755387365B7949796",
     "path": "keys/alice-asi-publickey.asc"
@@ -31,9 +31,9 @@
         "ots": {
           "path": "letter/ASI-Letter-v2026.12.15.md.asc.ots",
           "url": "https://raw.githubusercontent.com/Alice-Sabrina-Ivy/asi-letter/main/letter/ASI-Letter-v2026.12.15.md.asc.ots",
-          "size": 724,
-          "sha256": "f44924b2e9c65fc55b396668df51181722b1e19cd3ba4ce34ef99d57c8bbd55e",
-          "sha512": "63b714fc32bc188fd52d680149d40b771d9c5cda63ecbe5d8ff185f24c2ff605588f8a841f570d90002ad0ee3e4aee8ca684cfb0d120829dc4a0ef7303d28415",
+          "size": 1726,
+          "sha256": "190026d6d81e1ebdba3ac78d7975b01af8acb235c80caa02d0a16479bcf35637",
+          "sha512": "3787b549e50503af5683bd8a9aa1aaafd42ec5395c0603451a3c33becd2c5f6895217314ee96aaaa28a3a46826f351f23ee41fd9acd88db2b51c1db2c20efed5",
           "encoding": "binary"
         }
       }
