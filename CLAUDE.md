@@ -323,10 +323,12 @@ depend on this GitHub account surviving.
   submits the sitemap URLs only, without outlinks. If the secrets are ever removed,
   the step reports that it was skipped, and why.
 * **The Wayback Machine also blocks busy addresses**, and GitHub's runners share
-  theirs, so some start out blocked (2026-12-15: 0 of 7 pages, twice). The step keeps
-  one connection open, waits 2, 5 and 10 minutes after refusals, then checks that each
-  page was saved. It normally takes about 4 minutes, and about 20 when blocked. Nothing
-  waits for it, so don't shorten the waits.
+  theirs, so some start out blocked, for over 17 minutes on 2026-12-16. The step keeps
+  one connection open, waits 2 minutes once if refused, then checks that each page was
+  saved. If it is still blocked it sets `blocked=true`, and `archive-release.yml` tries
+  again in a new job, which gets a new machine (`retry-1` to `retry-3`). Waiting longer
+  on a blocked machine did not help. A new one may be free, but two in a row have been
+  blocked too, hence up to four.
 * **archive.today is not attempted**: it sits behind an interactive bot wall that
   cannot be solved from CI. It has to be submitted by hand.
 

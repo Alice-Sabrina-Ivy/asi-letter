@@ -20,14 +20,16 @@ permissions:
 jobs:
   archive:
     runs-on: ubuntu-24.04
+    outputs: &outputs
+      blocked: ${{ steps.submit.outputs.blocked }}
     # Deliberately NOT in the letter-artifacts group: this job only reads the repo
     # and talks to external archives, so it cannot race the job that changes main.
     # Job-level so it also applies when release.yml calls this workflow.
-    concurrency:
+    concurrency: &concurrency
       group: archive-release-main
       cancel-in-progress: false
       queue: max
-    steps:
+    steps: &steps
       - uses: actions/checkout@v5
         with:
           ref: main
@@ -37,10 +39,43 @@ jobs:
           python-version: "3.14"
 
       - name: Submit to public archives
+        id: submit
         env:
           PYTHONUNBUFFERED: "1"
           # Optional. Without these, the Wayback step reports that it was skipped
           # and why; Software Heritage needs no credentials and always runs.
           IA_ACCESS_KEY: ${{ secrets.IA_ACCESS_KEY }}
           IA_SECRET_KEY: ${{ secrets.IA_SECRET_KEY }}
-        run: python3 scripts/archive_release.py
+        run: python3 scripts/archive_release.py $ARCHIVE_ARGS
+
+  # The Wayback Machine blocks some of GitHub's machines, for longer than it is
+  # worth waiting. A separate job gets a new machine, so a blocked one hands over
+  # to the next, up to four machines in all.
+  retry-1:
+    needs: archive
+    if: needs.archive.outputs.blocked == 'true'
+    runs-on: ubuntu-24.04
+    env:
+      ARCHIVE_ARGS: --wayback-only
+    outputs: *outputs
+    concurrency: *concurrency
+    steps: *steps
+
+  retry-2:
+    needs: retry-1
+    if: needs.retry-1.outputs.blocked == 'true'
+    runs-on: ubuntu-24.04
+    env:
+      ARCHIVE_ARGS: --wayback-only
+    outputs: *outputs
+    concurrency: *concurrency
+    steps: *steps
+
+  retry-3:
+    needs: retry-2
+    if: needs.retry-2.outputs.blocked == 'true'
+    runs-on: ubuntu-24.04
+    env:
+      ARCHIVE_ARGS: --wayback-only
+    concurrency: *concurrency
+    steps: *steps

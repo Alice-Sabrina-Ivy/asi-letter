@@ -11,6 +11,7 @@ import io
 import json
 import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -73,14 +74,31 @@ class WaybackTests(unittest.TestCase):
                 pace = ar.WAYBACK_DELAY_SECONDS
                 self.assertEqual(
                     fake.slept,
-                    [pace, ar.WAYBACK_COOLDOWNS[0], pace, pace, ar.WAYBACK_POLL_SECONDS],
+                    [pace, ar.WAYBACK_COOLDOWN, pace, pace, ar.WAYBACK_POLL_SECONDS],
                 )
                 self.assertEqual(fake.closed, 2)  # after the block, and at the end
 
-    def test_gives_up_after_the_last_cooldown_and_names_the_pages(self):
-        fake = FakeConnection(*[TimeoutError("timed out")] * 4)
-        self.assertIn("not submitted: " + " ".join(PAGES), fake.run())
-        self.assertEqual(fake.slept, list(ar.WAYBACK_COOLDOWNS))
+    def test_a_second_block_names_the_pages_and_asks_for_a_new_machine(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "output"
+            with mock.patch.dict(os.environ, {"GITHUB_OUTPUT": str(output)}):
+                fake = FakeConnection(accepted("1"), *[TimeoutError("timed out")] * 2)
+                self.assertIn("not submitted: " + " ".join(PAGES[1:]), fake.run())
+                self.assertEqual(fake.slept, [ar.WAYBACK_DELAY_SECONDS, ar.WAYBACK_COOLDOWN])
+                self.assertEqual(output.read_text(encoding="utf-8"), "blocked=true\n")
+
+                output.unlink()
+                FakeConnection(*[accepted(j) for j in "123"], saved("1", "2", "3")).run()
+                self.assertFalse(output.exists())
+
+    def test_wayback_only_skips_software_heritage(self):
+        with mock.patch.object(ar, "archive_software_heritage") as heritage, \
+                mock.patch.object(ar, "archive_wayback") as wayback, \
+                contextlib.redirect_stdout(io.StringIO()):
+            ar.main(["--wayback-only"])
+            self.assertEqual((heritage.called, wayback.called), (False, True))
+            ar.main([])
+            self.assertTrue(heritage.called)
 
     def test_one_failing_page_does_not_hold_up_the_rest(self):
         fake = FakeConnection((500, {}), accepted("2"), accepted("3"), saved("2", "3"))

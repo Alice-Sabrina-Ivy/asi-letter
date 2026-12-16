@@ -17,8 +17,9 @@ Two archives, with different requirements:
                      it needs archive.org S3-style keys. Set IA_ACCESS_KEY and
                      IA_SECRET_KEY to enable it; without them this step is
                      skipped with a note rather than failing. It also blocks
-                     busy addresses for minutes at a time, and CI runners share
-                     theirs, so the waits below are long on purpose.
+                     busy addresses, and CI runners share theirs, so a blocked
+                     run reports blocked=true and archive-release.yml tries
+                     again on a new machine.
 
 archive.today is deliberately not attempted: it is behind an interactive bot
 wall that cannot be solved from CI.
@@ -51,9 +52,10 @@ WAYBACK_HOST = "web.archive.org"
 # beyond that (seen 2026-11-23 and 2026-12-14, with pages 8 s apart).
 WAYBACK_DELAY_SECONDS = 30.0
 # web.archive.org also throttles by address: it refuses or stalls new connections,
-# and GitHub's runners share addresses with other users. A block outlasts short
-# retries, so wait it out: the seconds to pause after each refusal, in order.
-WAYBACK_COOLDOWNS = (120.0, 300.0, 600.0)
+# and GitHub's runners share addresses with other users. A short block clears in a
+# minute or two, so wait once. A long one outlasts any sensible wait (over 17
+# minutes on 2026-12-16), so then leave the pages to a new machine.
+WAYBACK_COOLDOWN = 120.0
 # How often, and how many times, to ask whether the accepted captures finished.
 WAYBACK_POLL_SECONDS = 30.0
 WAYBACK_POLLS = 5
@@ -83,6 +85,11 @@ def parse_args(argv: Iterable[str]) -> argparse.Namespace:
         "--dry-run",
         action="store_true",
         help="Show what would be submitted without contacting any archive.",
+    )
+    parser.add_argument(
+        "--wayback-only",
+        action="store_true",
+        help="Skip Software Heritage (for a retry after the Wayback Machine blocked a run).",
     )
     return parser.parse_args(list(argv))
 
@@ -122,10 +129,18 @@ def archive_software_heritage(timeout: float, dry_run: bool) -> None:
         if remaining is not None:
             print(f"  rate limit remaining this hour: {remaining}")
     except urllib.error.HTTPError as exc:
-        body = exc.read().decode("utf-8", "replace").strip()[:200]
-        warn(f"Software Heritage not archived: HTTP {exc.code} {body}")
+        warn(f"Software Heritage not archived: HTTP {exc.code} {exc.reason}")
     except Exception as exc:  # network, timeout, malformed JSON
         warn(f"Software Heritage not archived: {exc}")
+
+
+def report_blocked() -> None:
+    """Tell archive-release.yml to try again on a new machine."""
+
+    output = os.environ.get("GITHUB_OUTPUT")
+    if output:
+        with open(output, "a", encoding="utf-8") as handle:
+            handle.write("blocked=true\n")
 
 
 def wayback_post(connection: http.client.HTTPSConnection, keys: str, path: str, **fields: str) -> Tuple[int, Any]:
@@ -173,7 +188,7 @@ def archive_wayback(urls: List[str], timeout: float, dry_run: bool, delay: float
 
     keys = f"{access}:{secret}"
     connection = http.client.HTTPSConnection(WAYBACK_HOST, timeout=timeout)
-    cooldowns = list(WAYBACK_COOLDOWNS)
+    waited = False
     pending = list(urls)
     jobs = {}  # job id -> page
     while pending:
@@ -181,11 +196,14 @@ def archive_wayback(urls: List[str], timeout: float, dry_run: bool, delay: float
         try:
             status, reply = wayback_post(connection, keys, "/save", url=url, skip_first_archive="1")
         except ConnectionError as exc:
-            if not cooldowns:
-                warn(f"Wayback Machine unreachable ({exc}); not submitted: {' '.join(pending)}")
-                break
-            print(f"  blocked at {url} ({exc}); waiting {cooldowns[0]:.0f}s")
-            time.sleep(cooldowns.pop(0))
+            if waited:
+                # A retry submits every page again; one saved within the hour is reused.
+                warn(f"Wayback Machine blocked this machine ({exc}); not submitted: {' '.join(pending)}")
+                report_blocked()
+                return
+            print(f"  blocked at {url} ({exc}); waiting {WAYBACK_COOLDOWN:.0f}s")
+            time.sleep(WAYBACK_COOLDOWN)
+            waited = True
             continue
         if status in (401, 403):
             # Wrong or revoked keys: worth saying plainly rather than
@@ -234,7 +252,8 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
     if not docs_dir.is_absolute():
         docs_dir = REPO_ROOT / docs_dir
 
-    archive_software_heritage(args.timeout, args.dry_run)
+    if not args.wayback_only:
+        archive_software_heritage(args.timeout, args.dry_run)
     try:
         archive_wayback(sitemap_urls(docs_dir), args.timeout, args.dry_run, args.wayback_delay)
     except Exception as exc:  # type only: the message can quote the Authorization header
