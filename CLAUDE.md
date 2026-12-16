@@ -322,6 +322,11 @@ depend on this GitHub account surviving.
   repository secrets `IA_ACCESS_KEY` and `IA_SECRET_KEY` (added 2026-09-18). It
   submits the sitemap URLs only, without outlinks. If the secrets are ever removed,
   the step reports that it was skipped, and why.
+* **The Wayback Machine also blocks busy addresses**, and GitHub's runners share
+  theirs, so some start out blocked (2026-12-15: 0 of 7 pages, twice). The step keeps
+  one connection open, waits 2, 5 and 10 minutes after refusals, then checks that each
+  page was saved. It normally takes about 4 minutes, and about 20 when blocked. Nothing
+  waits for it, so don't shorten the waits.
 * **archive.today is not attempted**: it sits behind an interactive bot wall that
   cannot be solved from CI. It has to be submitted by hand.
 

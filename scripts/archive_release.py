@@ -16,7 +16,9 @@ Two archives, with different requirements:
                      anonymous requests (HTTP 500 even from a real browser), so
                      it needs archive.org S3-style keys. Set IA_ACCESS_KEY and
                      IA_SECRET_KEY to enable it; without them this step is
-                     skipped with a note rather than failing.
+                     skipped with a note rather than failing. It also blocks
+                     busy addresses for minutes at a time, and CI runners share
+                     theirs, so the waits below are long on purpose.
 
 archive.today is deliberately not attempted: it is behind an interactive bot
 wall that cannot be solved from CI.
@@ -28,6 +30,7 @@ a reason to fail a release; the next run will try again.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import sys
@@ -36,18 +39,24 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from typing import Iterable, List, Optional
+from typing import Any, Iterable, List, Optional, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 REPO_URL = "https://github.com/Alice-Sabrina-Ivy/asi-letter"
 BASE_URL = "https://alice-sabrina-ivy.github.io/asi-letter/"
 SWH_SAVE = "https://archive.softwareheritage.org/api/1/origin/save/git/url/"
-WAYBACK_SAVE = "https://web.archive.org/save"
+WAYBACK_HOST = "web.archive.org"
 
-# Save Page Now limits in-flight captures per account. 4 of 7 URLs came back
-# HTTP 429 when submitted back to back, so requests are paced and retried.
-WAYBACK_DELAY_SECONDS = 8.0
-RETRIES = 3
+# Save Page Now runs about three captures at once per account and answers HTTP 429
+# beyond that (seen 2026-11-23 and 2026-12-14, with pages 8 s apart).
+WAYBACK_DELAY_SECONDS = 30.0
+# web.archive.org also throttles by address: it refuses or stalls new connections,
+# and GitHub's runners share addresses with other users. A block outlasts short
+# retries, so wait it out: the seconds to pause after each refusal, in order.
+WAYBACK_COOLDOWNS = (120.0, 300.0, 600.0)
+# How often, and how many times, to ask whether the accepted captures finished.
+WAYBACK_POLL_SECONDS = 30.0
+WAYBACK_POLLS = 5
 
 
 def warn(message: str) -> None:
@@ -119,6 +128,34 @@ def archive_software_heritage(timeout: float, dry_run: bool) -> None:
         warn(f"Software Heritage not archived: {exc}")
 
 
+def wayback_post(connection: http.client.HTTPSConnection, keys: str, path: str, **fields: str) -> Tuple[int, Any]:
+    """POST to Save Page Now; return the HTTP status and the decoded JSON ({} if none).
+
+    The connection stays open between calls: only new connections count towards the
+    address throttle. After close(), http.client reopens it on the next request.
+    """
+
+    headers = {
+        "Accept": "application/json",
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Authorization": f"LOW {keys}",
+        "User-Agent": "archive-release/1.0",
+    }
+    try:
+        connection.request("POST", path, urllib.parse.urlencode(fields), headers)
+        response = connection.getresponse()
+        body = response.read()
+        if response.status == 429:
+            raise ConnectionError("HTTP 429")
+    except (OSError, http.client.HTTPException) as exc:
+        connection.close()
+        raise ConnectionError(str(exc) or type(exc).__name__) from exc
+    try:
+        return response.status, json.loads(body)
+    except ValueError:
+        return response.status, {}
+
+
 def archive_wayback(urls: List[str], timeout: float, dry_run: bool, delay: float = WAYBACK_DELAY_SECONDS) -> None:
     print("\nWayback Machine (rendered pages)")
     access = os.environ.get("IA_ACCESS_KEY", "").strip()
@@ -129,66 +166,63 @@ def archive_wayback(urls: List[str], timeout: float, dry_run: bool, delay: float
         print("  Save Page Now refuses anonymous requests; generate keys at")
         print("  https://archive.org/account/s3.php and add them as repository secrets.")
         return
-
-    # Save Page Now caps how many captures an account may have in flight.
-    # Submitting the whole sitemap back to back returned HTTP 429 for 4 of 7
-    # URLs, so pace the requests and back off when told to.
-    for position, url in enumerate(urls):
-        if dry_run:
+    if dry_run:
+        for url in urls:
             print(f"  would submit {url}")
+        return
+
+    keys = f"{access}:{secret}"
+    connection = http.client.HTTPSConnection(WAYBACK_HOST, timeout=timeout)
+    cooldowns = list(WAYBACK_COOLDOWNS)
+    pending = list(urls)
+    jobs = {}  # job id -> page
+    while pending:
+        url = pending[0]
+        try:
+            status, reply = wayback_post(connection, keys, "/save", url=url, skip_first_archive="1")
+        except ConnectionError as exc:
+            if not cooldowns:
+                warn(f"Wayback Machine unreachable ({exc}); not submitted: {' '.join(pending)}")
+                break
+            print(f"  blocked at {url} ({exc}); waiting {cooldowns[0]:.0f}s")
+            time.sleep(cooldowns.pop(0))
             continue
+        if status in (401, 403):
+            # Wrong or revoked keys: worth saying plainly rather than
+            # burying it among transient failures.
+            warn(f"rejected {url}: HTTP {status} -- check IA_ACCESS_KEY / IA_SECRET_KEY")
+            return
+        pending.pop(0)
+        if reply.get("job_id"):
+            jobs[reply["job_id"]] = url
+            print(f"  accepted {url}")
+        else:
+            warn(f"not accepted {url}: {reply.get('message') or f'HTTP {status}'}")
+        time.sleep(delay)
 
-        if position:
-            time.sleep(delay)
-
-        data = urllib.parse.urlencode({"url": url, "capture_all": "1"}).encode()
-        request = urllib.request.Request(
-            WAYBACK_SAVE,
-            data=data,
-            headers={
-                "Accept": "application/json",
-                "Content-Type": "application/x-www-form-urlencoded",
-                "Authorization": f"LOW {access}:{secret}",
-            },
-            method="POST",
-        )
-
-        for attempt in range(1, RETRIES + 1):
-            try:
-                with urllib.request.urlopen(request, timeout=timeout) as response:
-                    body = response.read().decode("utf-8", "replace")
-                try:
-                    job = json.loads(body).get("job_id", "queued")
-                except json.JSONDecodeError:
-                    job = "queued"
-                print(f"  submitted {url} ({job})")
-                break
-            except urllib.error.HTTPError as exc:
-                if exc.code == 429 and attempt < RETRIES:
-                    backoff = delay * (2 ** attempt)
-                    print(f"  rate limited on {url}; retrying in {backoff:.0f}s")
-                    time.sleep(backoff)
-                    continue
-                if exc.code in (401, 403):
-                    # Wrong or revoked keys: worth saying plainly rather than
-                    # burying it among transient failures.
-                    warn(f"rejected {url}: HTTP {exc.code} -- check IA_ACCESS_KEY / IA_SECRET_KEY")
-                    return
-                warn(f"failed {url}: HTTP {exc.code}")
-                break
-            except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
-                # Save Page Now usually refuses or drops the connection when it is
-                # busy rather than answering 429, so treat that the same way.
-                if attempt < RETRIES:
-                    backoff = delay * (2 ** attempt)
-                    print(f"  network error on {url} ({exc}); retrying in {backoff:.0f}s")
-                    time.sleep(backoff)
-                    continue
-                warn(f"failed {url}: {exc}")
-                break
-            except Exception as exc:
-                warn(f"failed {url}: {exc}")
-                break
+    # An accepted page is only queued, so ask until each one is saved or failed.
+    saved = 0
+    for _ in range(WAYBACK_POLLS):
+        if not jobs:
+            break
+        time.sleep(WAYBACK_POLL_SECONDS)
+        try:
+            _, reply = wayback_post(connection, keys, "/save/status", job_ids=",".join(jobs))
+        except ConnectionError:
+            continue
+        for item in reply if isinstance(reply, list) else [reply]:
+            if item.get("job_id") not in jobs or item.get("status") not in ("success", "error"):
+                continue
+            url = jobs.pop(item["job_id"])
+            if item["status"] == "success":
+                saved += 1
+                print(f"  saved {url} ({item.get('timestamp')})")
+            else:
+                warn(f"not saved {url}: {item.get('message') or item.get('status_ext')}")
+    for url in jobs.values():
+        warn(f"accepted but not confirmed: {url}")
+    connection.close()
+    print(f"  {saved} of {len(urls)} pages saved")
 
 
 def main(argv: Optional[Iterable[str]] = None) -> int:
@@ -201,7 +235,10 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
         docs_dir = REPO_ROOT / docs_dir
 
     archive_software_heritage(args.timeout, args.dry_run)
-    archive_wayback(sitemap_urls(docs_dir), args.timeout, args.dry_run, args.wayback_delay)
+    try:
+        archive_wayback(sitemap_urls(docs_dir), args.timeout, args.dry_run, args.wayback_delay)
+    except Exception as exc:  # type only: the message can quote the Authorization header
+        warn(f"Wayback Machine not archived: {type(exc).__name__}")
 
     # Always succeed: an archive being unavailable is not a release failure.
     print("\nDone (archive failures never fail the build).")
