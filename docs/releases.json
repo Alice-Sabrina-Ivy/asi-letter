@@ -1,11 +1,43 @@
 {
   "schema": "asi-letter/releases#2",
-  "updated": "2026-09-30T06:50:57Z",
+  "updated": "2026-12-16T03:50:47Z",
   "key": {
     "fingerprint_current": "2C101FA70F42F93052F82FC755387365B7949796",
     "path": "keys/alice-asi-publickey.asc"
   },
   "releases": [
+    {
+      "version": "2026.12.15",
+      "label": "v1.4.3",
+      "signer": {
+        "fingerprint": "2C101FA70F42F93052F82FC755387365B7949796",
+        "uid": "Alice Sabrina Ivy <Alice-Sabrina-Ivy@protonmail.com>"
+      },
+      "files": {
+        "md": {
+          "path": "letter/ASI-Letter-v2026.12.15.md",
+          "url": "https://raw.githubusercontent.com/Alice-Sabrina-Ivy/asi-letter/main/letter/ASI-Letter-v2026.12.15.md",
+          "size": 174163,
+          "sha256": "637852851b4e239645adcbb5fd91b8761c2d9e5ec0a5e49c707f116b3ff68e6c",
+          "sha512": "73a05983586d56fb211a549528ab1eb0a1aba5d01748c1c604a079e2fd91e18e9a09bbd980e4385f59eab3cf7fbfdcd5067959c802f487a04bbb71984d0d7053"
+        },
+        "asc": {
+          "path": "letter/ASI-Letter-v2026.12.15.md.asc",
+          "url": "https://raw.githubusercontent.com/Alice-Sabrina-Ivy/asi-letter/main/letter/ASI-Letter-v2026.12.15.md.asc",
+          "size": 174848,
+          "sha256": "a8115b970891110a7a487ba46ab56256e82b5c28cab22d89eda73a064fb8e97a",
+          "sha512": "f15c3a25655acc3bf828d1197ad5013de4b9f01975a6b561038a24594b0de24942e084687982f06c0c10216e25502f5b1e44af1410e21717fa05415f158a9f5e"
+        },
+        "ots": {
+          "path": "letter/ASI-Letter-v2026.12.15.md.asc.ots",
+          "url": "https://raw.githubusercontent.com/Alice-Sabrina-Ivy/asi-letter/main/letter/ASI-Letter-v2026.12.15.md.asc.ots",
+          "size": 724,
+          "sha256": "f44924b2e9c65fc55b396668df51181722b1e19cd3ba4ce34ef99d57c8bbd55e",
+          "sha512": "63b714fc32bc188fd52d680149d40b771d9c5cda63ecbe5d8ff185f24c2ff605588f8a841f570d90002ad0ee3e4aee8ca684cfb0d120829dc4a0ef7303d28415",
+          "encoding": "binary"
+        }
+      }
+    },
     {
       "version": "2026.09.29",
       "label": "v1.4.2",
