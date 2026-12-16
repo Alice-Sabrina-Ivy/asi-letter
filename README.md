@@ -79,7 +79,7 @@ curl -fLO https://alice-sabrina-ivy.github.io/asi-letter/letter.md.asc
 ```sh
 gpg --show-keys --with-fingerprint alice-asi-publickey.asc
 ```
-This reads the key file without importing it. The line under `pub` must be exactly:
+This reads the key file without importing it. It must list exactly one `pub` key, and the line under it must be exactly:
 ```
 2C10 1FA7 0F42 F930 52F8  2FC7 5538 7365 B794 9796
 ```
@@ -107,8 +107,15 @@ gpgv:                using EDDSA key 2C101FA70F42F93052F82FC755387365B7949796
 gpgv: Good signature from "Alice Sabrina Ivy <Alice-Sabrina-Ivy@protonmail.com>"
 ```
 
+`gpgv` still reports a good signature if the key has expired or been revoked, and it knows
+only what is in the key file. Check the key's current status in
+[`keys/`](https://github.com/Alice-Sabrina-Ivy/asi-letter/tree/main/keys) in the Canonical Source:
+step 3, run on the key file from there, shows it on the `pub` line.
+
 - `BAD signature` means the text was changed after it was signed.
-- `No public key` or `Can't check signature` means another key signed it.
+- `No public key` or `Can't check signature` means the check did not run against my key:
+  another key signed it, or `alice.gpg` is missing or wrong. Redo steps 3 and 4; until you
+  see `Good signature`, treat the copy as unverified.
 - If a message says the key has expired, download the key again (step 2) and repeat
   step 3. Renewing a key extends its expiry date without changing the fingerprint, so a
   renewed key still shows the fingerprint above.
