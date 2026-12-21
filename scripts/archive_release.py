@@ -59,6 +59,11 @@ WAYBACK_COOLDOWN = 120.0
 # How often, and how many times, to ask whether the accepted captures finished.
 WAYBACK_POLL_SECONDS = 30.0
 WAYBACK_POLLS = 5
+# A copy counts as saved only if this run made it (give or take a minute between
+# clocks). A retry counts any copy under an hour old, even an earlier run's: Save Page
+# Now hands that back instead of making a new one.
+WAYBACK_MAX_AGE = 60.0
+WAYBACK_MAX_AGE_RETRY = 3600.0
 
 
 def warn(message: str) -> None:
@@ -143,21 +148,20 @@ def report_blocked() -> None:
             handle.write("blocked=true\n")
 
 
-def wayback_post(connection: http.client.HTTPSConnection, keys: str, path: str, **fields: str) -> Tuple[int, Any]:
-    """POST to Save Page Now; return the HTTP status and the decoded JSON ({} if none).
+def wayback_call(connection: http.client.HTTPSConnection, path: str, keys: str = "", **fields: str) -> Tuple[int, Any]:
+    """POST the fields to Save Page Now, or GET if there are none; return the HTTP
+    status and the decoded JSON ({} if none).
 
     The connection stays open between calls: only new connections count towards the
     address throttle. After close(), http.client reopens it on the next request.
     """
 
-    headers = {
-        "Accept": "application/json",
-        "Content-Type": "application/x-www-form-urlencoded",
-        "Authorization": f"LOW {keys}",
-        "User-Agent": "archive-release/1.0",
-    }
+    headers = {"Accept": "application/json", "User-Agent": "archive-release/1.0"}
+    if fields:
+        headers["Content-Type"] = "application/x-www-form-urlencoded"
+        headers["Authorization"] = f"LOW {keys}"
     try:
-        connection.request("POST", path, urllib.parse.urlencode(fields), headers)
+        connection.request("POST" if fields else "GET", path, urllib.parse.urlencode(fields) or None, headers)
         response = connection.getresponse()
         body = response.read()
         if response.status == 429:
@@ -171,7 +175,21 @@ def wayback_post(connection: http.client.HTTPSConnection, keys: str, path: str, 
         return response.status, {}
 
 
-def archive_wayback(urls: List[str], timeout: float, dry_run: bool, delay: float = WAYBACK_DELAY_SECONDS) -> None:
+def indexed_copy(connection: http.client.HTTPSConnection, url: str, since: str) -> str:
+    """Timestamp of the newest copy of url made since then, or "" if none is listed."""
+
+    query = urllib.parse.urlencode({"url": url, "from": since, "fl": "timestamp", "output": "json"})
+    _, rows = wayback_call(connection, f"/cdx/search/cdx?{query}")
+    return rows[-1][0] if isinstance(rows, list) and len(rows) > 1 else ""  # rows[0] is the header
+
+
+def archive_wayback(
+    urls: List[str],
+    timeout: float,
+    dry_run: bool,
+    delay: float = WAYBACK_DELAY_SECONDS,
+    max_age: float = WAYBACK_MAX_AGE,
+) -> None:
     print("\nWayback Machine (rendered pages)")
     access = os.environ.get("IA_ACCESS_KEY", "").strip()
     secret = os.environ.get("IA_SECRET_KEY", "").strip()
@@ -187,14 +205,16 @@ def archive_wayback(urls: List[str], timeout: float, dry_run: bool, delay: float
         return
 
     keys = f"{access}:{secret}"
+    since = time.strftime("%Y%m%d%H%M%S", time.gmtime(time.time() - max_age))
     connection = http.client.HTTPSConnection(WAYBACK_HOST, timeout=timeout)
     waited = False
     pending = list(urls)
+    retried = set()
     jobs = {}  # job id -> page
     while pending:
         url = pending[0]
         try:
-            status, reply = wayback_post(connection, keys, "/save", url=url, skip_first_archive="1")
+            status, reply = wayback_call(connection, "/save", keys, url=url, skip_first_archive="1")
         except ConnectionError as exc:
             if waited:
                 # A retry submits every page again; one saved within the hour is reused.
@@ -214,33 +234,50 @@ def archive_wayback(urls: List[str], timeout: float, dry_run: bool, delay: float
         if reply.get("job_id"):
             jobs[reply["job_id"]] = url
             print(f"  accepted {url}")
+        elif status >= 500 and url not in retried:
+            # Usually momentary (3 of 21 submissions on 2026-12-21): try once more, last.
+            retried.add(url)
+            pending.append(url)
+            print(f"  HTTP {status} for {url}; trying again after the others")
         else:
             warn(f"not accepted {url}: {reply.get('message') or f'HTTP {status}'}")
         time.sleep(delay)
 
-    # An accepted page is only queued, so ask until each one is saved or failed.
+    # An accepted page is only queued, so ask until each one is saved.
     saved = 0
+    reasons = {}  # job id -> why it isn't confirmed
     for _ in range(WAYBACK_POLLS):
         if not jobs:
             break
         time.sleep(WAYBACK_POLL_SECONDS)
         try:
-            _, reply = wayback_post(connection, keys, "/save/status", job_ids=",".join(jobs))
+            _, reply = wayback_call(connection, "/save/status", keys, job_ids=",".join(jobs))
+            for item in reply if isinstance(reply, list) else [reply]:
+                job = item.get("job_id")
+                if job not in jobs or item.get("status") not in ("success", "error"):
+                    continue
+                stamp = item.get("timestamp") or ""
+                if item["status"] == "error":
+                    reasons[job] = item.get("message") or item.get("status_ext")
+                elif stamp < since:
+                    reasons[job] = f"the status still shows the copy from {stamp}"
+                else:
+                    saved += 1
+                    print(f"  saved {jobs.pop(job)} ({stamp})")
+            # For a page submitted twice in a day, the status keeps repeating the first
+            # result (seen 2026-12-16 and 2026-12-21), so look in the index. It lists a
+            # changed page within minutes, an unchanged one often much later or never.
+            for job in [job for job in jobs if job in reasons]:
+                stamp = indexed_copy(connection, jobs[job], since)
+                if stamp:
+                    saved += 1
+                    print(f"  saved {jobs.pop(job)} ({stamp})")
         except ConnectionError:
             continue
-        for item in reply if isinstance(reply, list) else [reply]:
-            if item.get("job_id") not in jobs or item.get("status") not in ("success", "error"):
-                continue
-            url = jobs.pop(item["job_id"])
-            if item["status"] == "success":
-                saved += 1
-                print(f"  saved {url} ({item.get('timestamp')})")
-            else:
-                warn(f"not saved {url}: {item.get('message') or item.get('status_ext')}")
-    for url in jobs.values():
-        warn(f"accepted but not confirmed: {url}")
+    for job, url in jobs.items():
+        warn(f"not confirmed {url}: {reasons.get(job, 'no result yet')}")
     connection.close()
-    print(f"  {saved} of {len(urls)} pages saved")
+    print(f"  confirmed: {saved} of {len(urls)} pages saved")
 
 
 def main(argv: Optional[Iterable[str]] = None) -> int:
@@ -255,7 +292,8 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
     if not args.wayback_only:
         archive_software_heritage(args.timeout, args.dry_run)
     try:
-        archive_wayback(sitemap_urls(docs_dir), args.timeout, args.dry_run, args.wayback_delay)
+        max_age = WAYBACK_MAX_AGE_RETRY if args.wayback_only else WAYBACK_MAX_AGE
+        archive_wayback(sitemap_urls(docs_dir), args.timeout, args.dry_run, args.wayback_delay, max_age)
     except Exception as exc:  # type only: the message can quote the Authorization header
         warn(f"Wayback Machine not archived: {type(exc).__name__}")
 

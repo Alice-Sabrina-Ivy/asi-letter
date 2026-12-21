@@ -331,11 +331,16 @@ depend on this GitHub account surviving.
   the step reports that it was skipped, and why.
 * **The Wayback Machine also blocks busy addresses**, and GitHub's runners share
   theirs, so some start out blocked, for over 17 minutes on 2026-12-16. The step keeps
-  one connection open, waits 2 minutes once if refused, then checks that each page was
-  saved. If it is still blocked it sets `blocked=true`, and `archive-release.yml` tries
-  again in a new job, which gets a new machine (`retry-1` to `retry-3`). Waiting longer
-  on a blocked machine did not help. A new one may be free, but two in a row have been
-  blocked too, hence up to four.
+  one connection open and waits 2 minutes once if refused. If it is still blocked it
+  sets `blocked=true`, and `archive-release.yml` tries again in a new job, which gets a
+  new machine (`retry-1` to `retry-3`). Waiting longer on a blocked machine did not help.
+  A new one may be free, but two in a row have been blocked too, hence up to four.
+* **"Saved" means a copy made during that run** (for a retry job, within the last hour,
+  so possibly by an earlier run). For a page submitted twice in a day, Save Page Now's
+  status keeps repeating the first result, so the step also looks in the Wayback
+  Machine's index. That lists a changed page within minutes, but an unchanged one often
+  much later or never, so "not confirmed" is normal for unchanged pages on a day's second
+  run. Save Page Now also won't copy a page again within an hour.
 * **archive.today is not attempted**: it sits behind an interactive bot wall that
   cannot be solved from CI. It has to be submitted by hand.
 

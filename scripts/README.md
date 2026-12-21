@@ -477,7 +477,7 @@ GitHub Actions keeps the repository healthy and the published site current:
 * **`auto-release-latest-letter.yml`** (called by `release.yml`; push to
   `README.md`/licenses; manual): publishes the GitHub Release.
 * **`archive-release.yml`** (called by `release.yml`; weekly via `scheduled.yml`;
-  manual): public archive submissions. Takes about 5 minutes. If the Wayback Machine
+  manual): public archive submissions. Takes about 5 to 8 minutes. If the Wayback Machine
   blocks the runner, up to three retry jobs each try again on a new one.
 * **`scheduled.yml`** (the repo's only schedule): hourly proof check and weekly
   archive. Kept apart from `release.yml` because GitHub disables a scheduled
