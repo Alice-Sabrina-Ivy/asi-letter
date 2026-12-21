@@ -10,6 +10,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Verify fingerprints and signatures
-        run: bash scripts/verify-clearsign.sh
+        run: |
+          set -euo pipefail
+          # As in release.yml: on a key renewal, scripts/asi-public.asc is still the
+          # old export until release.yml regenerates it.
+          gpg --batch --import keys/alice-asi-publickey.asc
+          bash scripts/verify-clearsign.sh
       - name: Regression tests (standard library only, read-only)
         run: python3 -m unittest discover -s tests -v

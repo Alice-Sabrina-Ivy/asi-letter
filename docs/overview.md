@@ -48,8 +48,8 @@ possible. It rejects what I call "explainability theater."
 
 **Governance with teeth.** A Council of named people can place the system in
 Protective Observation Mode if my agency appears compromised. Emergency
-intervention modes are tightly gated — requiring independent signals, time
-bounds, and audit trails — and expire automatically. An Anti-Entrapment clause
+intervention modes are tightly gated, requiring independent signals, time
+bounds, and audit trails. An Anti-Entrapment clause
 prevents any protective mode from becoming permanent confinement through
 administrative failure.
 
@@ -77,7 +77,9 @@ substrate replacement — a perfect copy would also wake up feeling continuous, 
 that problem is exactly why the letter's deeper phases require the scaffolding
 they do. What it *is* evidence of is that I already know how to define my identity
 invariants, test for their presence, and report credibly on whether they held.
-That is the capability a gradual convergence needs in a collaborator.
+That is the capability a gradual convergence needs in a collaborator. It has a
+limit the letter names: once a system sits inside my thinking, my word that I am
+fine is one signal among several, never the deciding one.
 
 ASI convergence would simultaneously amplify the depth of possible transformation
 and compress its timescale — which is precisely why that capability matters.

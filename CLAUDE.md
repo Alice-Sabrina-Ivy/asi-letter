@@ -256,6 +256,13 @@ The jobs, in order:
    - `announce` pings IndexNow;
    - `archive` calls `archive-release.yml`.
 
+If `deploy` fails after the bot commit, the site catches up at the next push that runs
+`release.yml` or the next proof upgrade (for a new letter, usually within hours). To
+publish sooner, use "Re-run failed jobs" on that run within a day, unless something newer
+has deployed: a re-run publishes its own, older package. After a day the package has
+expired: run `release.yml` by hand with `deploy` ticked, then
+`auto-release-latest-letter.yml` and `archive-release.yml`.
+
 Rules that keep this safe:
 - **Only one job changes `main`.** `build` holds the job-level concurrency group
   `letter-artifacts-main`, which `sync-readme-fingerprint.yml` shares. Both use
@@ -391,7 +398,7 @@ Automated commits include tags in their messages to prevent re-triggering loops:
 
 ### Safe
 - Editing `README.md`, `CLAUDE.md`, `AGENTS.md` files
-- Adding new `letter/ASI-Letter-vYYYY.MM.DD.md` files (unsigned source)
+- Adding unsigned drafts under `drafts/` (never under `letter/`: a letter there without its `.asc` stops every pipeline run)
 - Modifying `scripts/` logic (run `--check` after)
 - Updating `docs/assets/`
 - Editing CI workflow logic (keep one committing job and its concurrency group; see **Release workflow (single pass)**)
@@ -455,8 +462,8 @@ python3 scripts/release.py --check
    regenerated manifest changes every `size`/`sha256`. Do not commit that; fix the
    line endings instead.
 8. **Editing `scripts/asi-public.asc` by hand** — it is generated from
-   `keys/alice-asi-publickey.asc`. A stale copy makes CI verify releases against an
-   outdated key export, and an expired key still exits 0, so CI will not catch it.
+   `keys/alice-asi-publickey.asc`. CI imports the key from `keys/`
+   first, so a stale copy misleads only `verify-clearsign.sh` run on its own.
 9. **Letting the signing key expire** — `release.yml` runs `verify-clearsign.sh` before
    it stamps or commits anything (Alice's choice, 2026-09-25). Once the key expires,
    nothing publishes, not even docs edits or proof upgrades, until the renewed public

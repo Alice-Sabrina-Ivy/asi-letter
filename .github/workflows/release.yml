@@ -169,10 +169,12 @@ jobs:
             [[ -n "$proof" ]] || continue
             # A pending proof makes `ots upgrade` exit non-zero with "Timestamp
             # not complete"; anything else (including a stalled calendar, cut off
-            # by timeout) is a real failure and must be visible.
+            # by timeout) is a real failure and gets a warning.
             if out="$(timeout 180 ots upgrade "$proof" 2>&1)"; then
               echo "$out"
             elif grep -q "not complete" <<< "$out"; then
+              # A calendar that is down also ends in "not complete", so show why.
+              echo "$out"
               echo "Proof $proof is still pending Bitcoin confirmation."
             else
               echo "$out"

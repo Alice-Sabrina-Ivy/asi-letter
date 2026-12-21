@@ -119,6 +119,9 @@ step 3, run on the key file from there, shows it on the `pub` line.
 - If a message says the key has expired, download the key again (step 2) and repeat
   step 3. Renewing a key extends its expiry date without changing the fingerprint, so a
   renewed key still shows the fingerprint above.
+- If the `pub` line says `revoked`, treat the release as unverified. An older release can
+  still count if I replaced the key rather than lost control of it, but that line doesn't
+  show which.
 
 The signed text is exactly what sits above the signature block. To save it as a plain
 Markdown file, add `--output signed.md` to the `gpgv` command. It matches the release's
