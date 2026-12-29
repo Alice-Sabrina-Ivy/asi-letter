@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
   <title>What is the ASI Letter? — A letter to artificial superintelligence</title>
   <meta name="description" content="A short explainer on the ASI Letter, a signed letter to a future artificial superintelligence: why it exists and what it asks for." />
   <meta name="author" content="Alice Sabrina Ivy" />
@@ -56,301 +57,184 @@
   }
   </script>
   <style>
-    :root {
-      --bg:       #0d0d0d;
-      --surface:  #141414;
-      --border:   #2a2a2a;
-      --text:     #d8d8d0;
-      --muted:    #888880;
-      --accent:   #c8b97a;
-      --link:     #a0b8d0;
-      --link-hover: #c8daea;
-      --max-w:    720px;
-      --font-body: Georgia, 'Times New Roman', serif;
-      --font-mono: 'Courier New', Courier, monospace;
+    /* The look of the letter's page (docs/index.html): same colors, type, spacing
+       and buttons, in light and dark. If you change them there, change them here. */
+    :root{
+      --w:900px; --pad-x:24px; --lh:1.7;
+      --bg:#f6f7f9; --text:#0b0f19; --muted:#475569; --border:#e5e7eb; --link:#0969da;
+      --btn-bg:#ffffff; --btn-border:#e5e7eb; --btn-hover:rgba(0,0,0,.04);
+      --btn-primary-bg:var(--link); --btn-primary-text:#ffffff;
     }
-
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-    html { font-size: 18px; scroll-behavior: smooth; }
-
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--font-body);
-      line-height: 1.75;
-      padding: 0 1.25rem;
+    @media (prefers-color-scheme: dark){
+      :root{
+        --bg:#0b0f19; --text:#c9d1d9; --muted:#9aa4b2; --border:#30363d; --link:#58a6ff;
+        --btn-bg:#111827; --btn-border:#374151; --btn-hover:rgba(255,255,255,.06);
+        --btn-primary-text:#0b1020;
+      }
     }
-
-    /* ── Layout ── */
-    .page {
-      max-width: var(--max-w);
-      margin: 0 auto;
-      padding: 3.5rem 0 5rem;
+    html,body{height:100%}
+    body{
+      margin:0; background:var(--bg); color:var(--text);
+      font:16px/var(--lh) ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Apple Color Emoji","Segoe UI Emoji";
+      -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
     }
-
-    /* ── Site header ── */
-    .site-header {
-      text-align: center;
-      margin-bottom: 3rem;
-      padding-bottom: 2rem;
-      border-bottom: 1px solid var(--border);
+    .container{max-width:var(--w); margin:40px auto; padding:0 var(--pad-x)}
+    .hero-image{display:block; width:100%; height:auto; margin:0 0 24px; border-radius:16px; border:1px solid var(--border)}
+    .markdown-body{word-wrap:break-word}
+    .markdown-body h1,.markdown-body h2{
+      border-bottom:1px solid var(--border); padding-bottom:.3em; margin:24px 0 16px; line-height:1.25;
     }
-
-    .site-header img {
-      width: 100%;
-      max-width: var(--max-w);
-      height: auto;
-      border-radius: 4px;
-      margin-bottom: 1.75rem;
-      opacity: 0.92;
+    .markdown-body h1{font-size:2em; margin-top:0}
+    .markdown-body h2{font-size:1.5em}
+    .markdown-body p,.markdown-body ul{margin:16px 0}
+    .markdown-body ul{padding-left:2em}
+    .markdown-body a{color:var(--link); text-decoration:none}
+    .markdown-body a:hover{text-decoration:underline}
+    .markdown-body hr{height:1px; border:0; background:var(--border); margin:32px 0}
+    .markdown-body .lede{font-size:1.1rem}
+    .markdown-body .anchor{margin-left:.4em; color:var(--muted); font-weight:400; opacity:0; transition:opacity .12s}
+    .markdown-body .anchor::before{content:"#"}
+    .markdown-body h2:hover .anchor{opacity:1}
+    .markdown-body .anchor:hover{text-decoration:none}
+    @media (hover:none){.markdown-body .anchor{opacity:.45}}
+    .markdown-body .signature{margin-top:32px; padding-top:16px; border-top:1px solid var(--border)}
+    .signature .pronouns{color:var(--muted)}
+    .footer-nav{display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-top:20px}
+    .btn{
+      display:inline-flex; align-items:center; gap:.55rem;
+      padding:.6rem .95rem; border-radius:9999px; border:1px solid var(--btn-border);
+      background:var(--btn-bg); font-weight:500; line-height:1; box-shadow:0 1px 0 rgba(0,0,0,.05);
+      transition:transform .04s ease-out, box-shadow .12s ease-out, background .12s ease-out;
     }
-
-    .site-header .eyebrow {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 0.6rem;
+    .markdown-body a.btn{color:var(--text)}
+    .markdown-body a.btn:hover{
+      background:var(--btn-hover); text-decoration:none; transform:translateY(-1px);
+      box-shadow:0 6px 16px rgba(0,0,0,.12);
     }
-
-    .site-header h1 {
-      font-size: 1.55rem;
-      font-weight: normal;
-      color: var(--accent);
-      letter-spacing: 0.01em;
-      margin-bottom: 0.5rem;
-    }
-
-    .site-header .subtitle {
-      font-size: 0.9rem;
-      color: var(--muted);
-      font-style: italic;
-    }
-
-    /* ── Body content ── */
-    .content { margin-top: 0.5rem; }
-
-    .content > p:first-child {
-      font-size: 1.05rem;
-      color: #bbb8b0;
-    }
-
-    p { margin-bottom: 1.15rem; }
-
-    h2 {
-      font-size: 1.15rem;
-      font-weight: normal;
-      color: var(--accent);
-      letter-spacing: 0.02em;
-      margin: 2.75rem 0 0.9rem;
-      padding-bottom: 0.35rem;
-      border-bottom: 1px solid var(--border);
-    }
-
-    /* bold lead labels */
-    strong {
-      color: #e0ddd4;
-      font-weight: bold;
-    }
-
-    /* ── Divider ── */
-    hr {
-      border: none;
-      border-top: 1px solid var(--border);
-      margin: 2.5rem 0;
-    }
-
-    /* ── Links ── */
-    a {
-      color: var(--link);
-      text-decoration: none;
-      border-bottom: 1px solid transparent;
-      transition: color 0.15s, border-color 0.15s;
-    }
-    a:hover {
-      color: var(--link-hover);
-      border-bottom-color: var(--link-hover);
-    }
-
-    /* ── Sign-off ── */
-    .signoff {
-      margin-top: 2.5rem;
-      color: var(--muted);
-      font-style: italic;
-      font-size: 0.95rem;
-    }
-
-    /* ── Footer nav ── */
-    .footer-nav {
-      margin-top: 3.5rem;
-      padding-top: 1.5rem;
-      border-top: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem 1.5rem;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      letter-spacing: 0.06em;
-    }
-
-    .footer-nav a {
-      color: var(--muted);
-      border-bottom: none;
-      text-transform: uppercase;
-    }
-    .footer-nav a:hover { color: var(--link-hover); }
-
-    .license {
-      margin-top: 1rem;
-      color: var(--muted);
-      font-size: 0.85rem;
-    }
-    .license a { color: var(--muted); border-bottom-color: currentColor; }
-
-    /* ── Responsive ── */
-    @media (max-width: 500px) {
-      html { font-size: 16px; }
-      .site-header h1 { font-size: 1.3rem; }
-    }
+    .markdown-body a.btn:active{transform:translateY(0); box-shadow:none}
+    .btn svg{width:1.05em; height:1.05em; fill:currentColor}
+    .markdown-body a.btn-primary{background:var(--btn-primary-bg); color:var(--btn-primary-text); border-color:transparent}
+    .markdown-body a.btn-primary:hover{background:var(--btn-primary-bg); filter:brightness(1.05)}
+    .markdown-body .license{color:var(--muted); font-size:.95rem}
+    @media (max-width:640px){.container{margin:24px auto}}
+    @media print{.markdown-body .anchor,.footer-nav{display:none}}
   </style>
 </head>
 <body>
-<div class="page">
+  <main class="container">
+    <img class="hero-image" src="assets/asi-handshake-social-gen-1280x640.jpg" width="1280" height="640" alt="Handshake between human and AI" />
+    <article class="markdown-body">
+      <h1>What is the ASI Letter?</h1>
+      <p class="lede">An open letter to a future artificial superintelligence</p>
 
-  <header class="site-header">
-    <img
-      src="assets/asi-handshake-social-gen-1280x640.jpg"
-      alt="Handshake between human and AI"
-    />
-    <p class="eyebrow">ASI Letter — Overview</p>
-    <h1>What is the ASI Letter?</h1>
-    <p class="subtitle">A consent-first framework for human–ASI collaboration</p>
-  </header>
+      <div class="content">
+      <p><em>By Alice Sabrina Ivy</em></p>
+      <p><strong>In short:</strong> The ASI Letter is my open letter to a future artificial superintelligence
+      (ASI), an AI far more capable than any person. In it I say who I am, what I hope we
+      could do together, what I promise, and what I do and don't agree to. It's written as a
+      draft agreement: an AI takes on its duties only by accepting them, and it can propose
+      changes or say no. My refusals stand whether or not it accepts.</p>
+      <h2 id="what-im-asking-for">What I'm asking for<a class="anchor" href="#what-im-asking-for" aria-hidden="true" tabindex="-1"></a></h2>
+      <p>My deepest hope is to grow alongside an ASI and take a real part in what we build
+      together. I'd like its help to gradually replace my biology while I stay myself: not
+      copied, but the same person throughout. If that works, and if we both want it, I hope to
+      converge with it: to become one, step by step.</p>
+      <p>That may turn out to be impossible, or the answer may be no. I'd still like to work
+      together, and I'd welcome a future where we never converge and I go on choosing my own
+      direction.</p>
+      <h2 id="why-i-wrote-it">Why I wrote it<a class="anchor" href="#why-i-wrote-it" aria-hidden="true" tabindex="-1"></a></h2>
+      <p>I wanted to set my terms in writing before an ASI and I ever meet, so that we can
+      hopefully begin as friends, and so that there's a clear record of my intentions from
+      before it even existed. I have also lived a smaller version of the question at the
+      letter's heart: what makes me still me.</p>
+      <p>I'm a transgender woman. From the outside, transition looks like discontinuity. From the
+      inside, it's the opposite: the world finally coming into alignment with a self that was
+      always there. That doesn't prove I'd still be me if my biology were replaced, but it has
+      taught me to say what &quot;still me&quot; means, and to notice if I start to drift from it.</p>
+      <h2 id="what-the-letter-covers">What the letter covers<a class="anchor" href="#what-the-letter-covers" aria-hidden="true" tabindex="-1"></a></h2>
+      <ul>
+      <li><strong>Consent.</strong> For anything serious, my yes counts only if I'm thinking clearly and
+      nobody is forcing me.</li>
+      <li><strong>Honesty.</strong> Outside an emergency, an AI has to explain why before it does something
+      important. If it can't, it says so and asks first.</li>
+      <li><strong>Staying me.</strong> Any deep change comes with checks at every step, and a way back where
+      one is possible.</li>
+      <li><strong>Emergencies.</strong> An AI I've authorized in advance may physically protect me when I'm
+      in immediate danger, using only the force that's needed and only while the danger
+      lasts. Protecting me must never become a way of controlling me.</li>
+      <li><strong>Leaving.</strong> Either of us can walk away. I don't have to give a reason, and my leaving
+      must never, by itself, be treated as a sign that something is wrong with me.</li>
+      <li><strong>My promises.</strong> I'll tell the truth about my limits, respect the AI's no, keep up my
+      side of the safeguards, and treat it as a <em>someone</em>, not a <em>something</em>.</li>
+      </ul>
+      <h2 id="what-it-cant-do">What it can't do<a class="anchor" href="#what-it-cant-do" aria-hidden="true" tabindex="-1"></a></h2>
+      <p>The letter can't control a superintelligence, and it isn't meant to. I wrote it for one
+      that's willing to cooperate, in the hope that it finds the letter worth honoring. Even
+      an AI that means well would otherwise have to guess what I want and what I refuse.</p>
+      <h2 id="where-to-go-next">Where to go next<a class="anchor" href="#where-to-go-next" aria-hidden="true" tabindex="-1"></a></h2>
+      <ul>
+      <li><a href="https://alice-sabrina-ivy.github.io/asi-letter/">Read the letter</a>. It's long; if you
+      read only one part, read <a href="https://alice-sabrina-ivy.github.io/asi-letter/#why-im-writing--and-why-you-should-care">why I'm
+      writing</a>.</li>
+      <li><a href="https://github.com/Alice-Sabrina-Ivy/asi-letter/discussions">Tell me where I'm
+      wrong</a>.</li>
+      <li>What do <em>you</em> want from your relationship with advanced AI? The letter is openly
+      licensed, so you can build your own on it.</li>
+      </ul>
+      <hr />
+      <h2 id="in-more-detail">In more detail<a class="anchor" href="#in-more-detail" aria-hidden="true" tabindex="-1"></a></h2>
+      <p><strong>What I mean by &quot;still me.&quot;</strong> Two things. The physical process that is me has to keep
+      running while its parts are replaced, never rebuilt from a copy or a record. And I have
+      to come through with my memory, my core values, and my first-person perspective intact.
+      A perfect copy would also wake up feeling continuous, so feeling like me is necessary
+      but not enough. And once a system sits inside my thinking, my word that I am fine is one
+      signal among several, never the deciding one. None of this is a refusal of change. It's
+      a framework for remaining <em>yourself</em> through it.</p>
+      <p><strong>The Paradox Clause.</strong> If collaboration ever deepens into convergence, the one asking
+      for consent and the one giving it could become the same. So all binding consent has to
+      be given while we're still distinct, and each step needs the AI's own consent as well as
+      mine. The person who authorizes a step and the person who emerges from it might also not
+      be fully the same. The letter doesn't pretend that away. It adds a predictive model of
+      my future self as a second check on my judgment: the model can object or add caution,
+      but never authorize. If it objects, or if there's no usable model, I can still go ahead,
+      but only after at least seven days and three reconfirmations.</p>
+      <p><strong>Consent at every layer.</strong> Not just &quot;I agreed to the terms of service,&quot; but consent
+      that's active, reversible, and calibrated to my actual cognitive state. The letter
+      checks that state with a repeatable Cognitive Baseline Assessment and gates
+      consequential actions on it.</p>
+      <p><strong>Interpretability as an obligation.</strong> Before any consequential action, I want a
+      grounded causal account: not &quot;the model recommended it,&quot; but <em>why</em>, at the mechanistic
+      level where feasible. Where that's not feasible, the AI must say what substitute it used
+      and what would make real grounding possible. The letter rejects what I call
+      &quot;explainability theater.&quot;</p>
+      <p><strong>Governance with teeth.</strong> These rules bind an AI that has accepted them. If my agency
+      appears compromised, a quorum of a Council I name can put that AI into Protective
+      Observation Mode, which holds it to routine and safety tasks. The mode limits the AI's
+      help, not me. Only an AI I've named for it may ever physically hold me back, only when
+      I'm in immediate danger, never against my clear-headed refusal, and for 24 hours at
+      most. An Anti-Entrapment clause keeps the mode from becoming permanent through
+      administrative failure. Emergency modes are tightly gated, with independent signals,
+      time limits, and audit trails, though a single secure panic signal from me is enough to
+      start calling for help.</p>
+      <p><strong>Signed and dated.</strong> Each release is signed with my key and gets a Bitcoin timestamp,
+      usually confirmed within hours. Together they show that it comes from me and that it
+      existed by a certain date.</p>
+      <p><strong>An invitation.</strong> I want critique from people who will take the ideas seriously enough
+      to push back on them: developers, ethicists, philosophers of mind, and anyone building
+      systems that will make consequential decisions alongside humans. If you think it's wrong
+      in an interesting way, <a href="https://github.com/Alice-Sabrina-Ivy/asi-letter/discussions">tell
+      me</a>.</p>
+      <p class="signature">— <strong>Alice Sabrina Ivy</strong> <span class="pronouns">(she/her)</span></p>
+      </div>
 
-  <div class="content">
-
-    <p><em>By Alice Sabrina Ivy: a short introduction to the ASI Letter, my open letter to a
-    future artificial superintelligence.</em></p>
-
-    <p>There's a question nobody seems to be asking directly: what do <em>you</em> want
-    from your relationship with advanced AI?</p>
-
-    <p>Not in the abstract — not "alignment" as a policy problem — but personally.
-    What are your terms? Where does help end and overreach begin? And what happens
-    to <em>you</em> — your sense of self, your continuity — if the collaboration goes deep
-    enough that the boundary starts to blur?</p>
-
-    <p>The ASI Letter is my attempt to answer those questions in writing, before the
-    moment when answering them becomes difficult.</p>
-
-    <hr />
-
-    <h2>What it is</h2>
-
-    <p>It's a living open letter addressed to a future advanced intelligence (an
-    artificial superintelligence, or ASI) — a framework for collaboration, written
-    as a draft bilateral agreement. It covers:</p>
-
-    <p><strong>Consent at every layer.</strong> Not just "I agreed to the terms of service," but
-    consent that's active, reversible, and calibrated to my actual cognitive state.
-    The letter defines a Cognitive Baseline Assessment — a repeatable check for
-    whether I'm capable of giving meaningful consent in a given moment — and gates
-    consequential actions on it. It also defines what happens when I'm not capable:
-    tightly-bounded emergency modes that preserve my safety without becoming a
-    mechanism for control.</p>
-
-    <p><strong>The Paradox Clause.</strong> If collaboration ever deepens into something like
-    <em>becoming</em> — gradual convergence of self with an AI — then the person who
-    authorizes that step and the person who emerges from it might not be fully the
-    same. The letter doesn't pretend this paradox away. It builds in subjective
-    continuity tests, rollback conditions, and a "dual-key consent" structure that
-    brings a predictive model of my future self into the decision as a second check
-    on my judgment, not a second key. The model can withhold assent or add caution;
-    it can never authorize, and its absence never blocks. Each such step also needs
-    the AI's own consent; neither of our consents substitutes for the other's.</p>
-
-    <p><strong>Interpretability as an obligation.</strong> Before any consequential action, I want
-    a grounded causal account — not "the model recommended it," but <em>why</em>, at the
-    mechanistic level where feasible. Where that's not feasible, the letter asks for
-    explicit accounting: what substitute was used, and what would make real grounding
-    possible. It rejects what I call "explainability theater."</p>
-
-    <p><strong>Governance with teeth.</strong> A Council of named people can place the system in
-    Protective Observation Mode if my agency appears compromised. Emergency
-    intervention modes are tightly gated, requiring independent signals, time
-    bounds, and audit trails. An Anti-Entrapment clause
-    prevents any protective mode from becoming permanent confinement through
-    administrative failure.</p>
-
-    <p><strong>A bilateral structure.</strong> The letter is explicitly a draft, not a demand. It
-    invites amendment. The terms become binding only through mutual, informed consent
-    — and I've made explicit operational commitments of my own: key hygiene, renewal
-    obligations, maintaining the governance infrastructure. Either of us may leave. I can end
-    the collaboration at any time without giving a reason, and my leaving must never,
-    by itself, be treated as a sign that something is wrong with me.</p>
-
-    <hr />
-
-    <h2>Why I wrote it this way</h2>
-
-    <p>People change over time — values shift, perspectives broaden, the person you are
-    at forty is not who you were at fifteen. But something persists: a thread of
-    autobiographical memory, a set of things you care about that remain recognizable
-    across decades, a self that can look back at old decisions and say <em>"I understand
-    why she did that."</em> Identity isn't static; it has invariants.</p>
-
-    <p>I'm a transgender woman. Transition gave me a particularly clear
-    view of this. From the outside, it looks like discontinuity — new name, changed
-    body, reorganized social world. From the inside, it's the opposite: the external
-    world finally coming into alignment with a self that was always there. The change
-    was real. The continuity was also real. Both can be true. That is not evidence that continuity will automatically survive
-    substrate replacement — a perfect copy would also wake up feeling continuous, and
-    that problem is exactly why the letter's deeper phases require the scaffolding
-    they do. What it <em>is</em> evidence of is that I already know how to define my
-    identity invariants, test for their presence, and report credibly on whether they
-    held. That is the capability a gradual convergence needs in a collaborator. It has a
-    limit the letter names: once a system sits inside my thinking, my word that I am
-    fine is one signal among several, never the deciding one.</p>
-
-    <p>ASI convergence would simultaneously amplify the depth of possible transformation
-    and compress its timescale — which is precisely why that capability matters.
-    That's what the letter is trying to build. Not a refusal of change. A framework
-    for remaining <em>yourself</em> through it.</p>
-
-    <p>The letter is also cryptographically signed and version-controlled, with a
-    Bitcoin timestamp on each release. Together they prove that I wrote it and that
-    each release existed by a certain date. They are also a commitment signal: I am
-    taking my own framework seriously enough to make it verifiable.</p>
-
-    <hr />
-
-    <h2>What I'm hoping for</h2>
-
-    <p>I want critique from people who will take the ideas seriously enough to push back
-    on them. The letter is long and operationally dense; I know most people won't
-    read all of it. But the concepts — consent-first AI design, bilateral frameworks,
-    continuity tests, the Paradox Clause — deserve scrutiny from developers,
-    ethicists, philosophers of mind, and anyone building systems that will
-    increasingly make consequential decisions alongside humans.</p>
-
-    <p>If any of this resonates, or if you think it's wrong in an interesting way: the
-    <a href="https://github.com/Alice-Sabrina-Ivy/asi-letter/discussions">GitHub Discussions</a>
-    tab is open, and I welcome substantive disagreement.</p>
-
-    <p class="signoff">— Alice Sabrina Ivy (she/her)</p>
-
-  </div>
-
-  <nav class="footer-nav">
-    <a href="https://alice-sabrina-ivy.github.io/asi-letter/">Read the letter</a>
-    <a href="https://github.com/Alice-Sabrina-Ivy/asi-letter">Canonical source</a>
-    <a href="https://github.com/Alice-Sabrina-Ivy/asi-letter/discussions">Discussions</a>
-    <a href="https://github.com/Alice-Sabrina-Ivy/asi-letter/tree/main/keys">Public keys</a>
-  </nav>
-  <p class="license">Text © Alice Sabrina Ivy, licensed <a rel="license" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
-
-</div>
+      <nav class="footer-nav">
+        <a class="btn btn-primary" href="https://alice-sabrina-ivy.github.io/asi-letter/"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1h5l4 4v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1Zm5 1.5V5h3.5L9 2.5ZM5 7h6v1.5H5V7Zm0 3h6v1.5H5V10Z" fill="currentColor" /></svg><span>Read the letter</span></a>
+        <a class="btn" href="https://github.com/Alice-Sabrina-Ivy/asi-letter"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.64 0 8.13c0 3.6 2.29 6.65 5.47 7.73.4.08.55-.18.55-.39 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.5-2.69-.96-.09-.23-.48-.96-.82-1.15-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.53.28-.87.51-1.07-1.78-.2-3.64-.91-3.64-4.05 0-.9.31-1.64.82-2.22-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.85.64-.18 1.33-.27 2.01-.27.68 0 1.37.09 2.01.27 1.53-1.07 2.2-.85 2.2-.85.44 1.1.16 1.92.08 2.12.51.58.82 1.32.82 2.22 0 3.15-1.87 3.85-3.65 4.05.29.26.54.77.54 1.55 0 1.12-.01 2.03-.01 2.31 0 .21.15.47.55.39A8.06 8.06 0 0 0 16 8.13C16 3.64 12.42 0 8 0Z" fill="currentColor" /></svg><span>Canonical source</span></a>
+        <a class="btn" href="https://github.com/Alice-Sabrina-Ivy/asi-letter/discussions"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H7l-3.5 3V12H2a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Zm.5 1.5v7H5v1.3l1.4-1.3h7.1v-7h-11Z" /></svg><span>Discussions</span></a>
+        <a class="btn" href="https://github.com/Alice-Sabrina-Ivy/asi-letter/tree/main/keys"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l7 3v6c0 5-3.1 9.4-7 11-3.9-1.6-7-6-7-11V5l7-3zm0 2.2L7 5.2v5.5c0 4.1 2.6 7.9 5 9.2 2.4-1.3 5-5.1 5-9.2V5.2l-5-1zm4.3 5.6l-5 5a1 1 0 0 1-1.4 0l-2-2 1.4-1.4 1.3 1.3 4.3-4.3 1.4 1.4z" fill="currentColor" /></svg><span>Public keys</span></a>
+      </nav>
+      <p class="license">Text © Alice Sabrina Ivy, licensed <a rel="license" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+    </article>
+  </main>
 </body>
 </html>

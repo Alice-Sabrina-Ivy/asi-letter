@@ -1,111 +1,118 @@
 # What is the ASI Letter?
 
-*By Alice Sabrina Ivy: a short introduction to the ASI Letter, my open letter to a
-future artificial superintelligence.*
+*By Alice Sabrina Ivy*
 
-There's a question nobody seems to be asking directly: what do *you* want
-from your relationship with advanced AI?
+**In short:** The ASI Letter is my open letter to a future artificial superintelligence
+(ASI), an AI far more capable than any person. In it I say who I am, what I hope we
+could do together, what I promise, and what I do and don't agree to. It's written as a
+draft agreement: an AI takes on its duties only by accepting them, and it can propose
+changes or say no. My refusals stand whether or not it accepts.
 
-Not in the abstract — not "alignment" as a policy problem — but personally.
-What are your terms? Where does help end and overreach begin? And what happens
-to *you* — your sense of self, your continuity — if the collaboration goes deep
-enough that the boundary starts to blur?
+## What I'm asking for
 
-The ASI Letter is my attempt to answer those questions in writing, before the
-moment when answering them becomes difficult.
+My deepest hope is to grow alongside an ASI and take a real part in what we build
+together. I'd like its help to gradually replace my biology while I stay myself: not
+copied, but the same person throughout. If that works, and if we both want it, I hope to
+converge with it: to become one, step by step.
 
----
+That may turn out to be impossible, or the answer may be no. I'd still like to work
+together, and I'd welcome a future where we never converge and I go on choosing my own
+direction.
 
-## What it is
+## Why I wrote it
 
-It's a living open letter addressed to a future advanced intelligence (an
-artificial superintelligence, or ASI) — a framework for collaboration, written
-as a draft bilateral agreement. It covers:
+I wanted to set my terms in writing before an ASI and I ever meet, so that we can
+hopefully begin as friends, and so that there's a clear record of my intentions from
+before it even existed. I have also lived a smaller version of the question at the
+letter's heart: what makes me still me.
 
-**Consent at every layer.** Not just "I agreed to the terms of service," but
-consent that's active, reversible, and calibrated to my actual cognitive state.
-The letter defines a Cognitive Baseline Assessment — a repeatable check for
-whether I'm capable of giving meaningful consent in a given moment — and gates
-consequential actions on it. It also defines what happens when I'm not capable:
-tightly-bounded emergency modes that preserve my safety without becoming a
-mechanism for control.
+I'm a transgender woman. From the outside, transition looks like discontinuity. From the
+inside, it's the opposite: the world finally coming into alignment with a self that was
+always there. That doesn't prove I'd still be me if my biology were replaced, but it has
+taught me to say what "still me" means, and to notice if I start to drift from it.
 
-**The Paradox Clause.** If collaboration ever deepens into something like
-*becoming* — gradual convergence of self with an AI — then the person who
-authorizes that step and the person who emerges from it might not be fully the
-same. The letter doesn't pretend this paradox away. It builds in subjective
-continuity tests, rollback conditions, and a "dual-key consent" structure that
-brings a predictive model of my future self into the decision as a second check
-on my judgment, not a second key. The model can withhold assent or add caution;
-it can never authorize, and its absence never blocks. Each such step also needs
-the AI's own consent; neither of our consents substitutes for the other's.
+## What the letter covers
 
-**Interpretability as an obligation.** Before any consequential action, I want
-a grounded causal account — not "the model recommended it," but *why*, at the
-mechanistic level where feasible. Where that's not feasible, the letter asks for
-explicit accounting: what substitute was used, and what would make real grounding
-possible. It rejects what I call "explainability theater."
+- **Consent.** For anything serious, my yes counts only if I'm thinking clearly and
+  nobody is forcing me.
+- **Honesty.** Outside an emergency, an AI has to explain why before it does something
+  important. If it can't, it says so and asks first.
+- **Staying me.** Any deep change comes with checks at every step, and a way back where
+  one is possible.
+- **Emergencies.** An AI I've authorized in advance may physically protect me when I'm
+  in immediate danger, using only the force that's needed and only while the danger
+  lasts. Protecting me must never become a way of controlling me.
+- **Leaving.** Either of us can walk away. I don't have to give a reason, and my leaving
+  must never, by itself, be treated as a sign that something is wrong with me.
+- **My promises.** I'll tell the truth about my limits, respect the AI's no, keep up my
+  side of the safeguards, and treat it as a *someone*, not a *something*.
 
-**Governance with teeth.** A Council of named people can place the system in
-Protective Observation Mode if my agency appears compromised. Emergency
-intervention modes are tightly gated, requiring independent signals, time
-bounds, and audit trails. An Anti-Entrapment clause
-prevents any protective mode from becoming permanent confinement through
-administrative failure.
+## What it can't do
 
-**A bilateral structure.** The letter is explicitly a draft, not a demand. It
-invites amendment. The terms become binding only through mutual, informed consent
-— and I've made explicit operational commitments of my own: key hygiene, renewal
-obligations, maintaining the governance infrastructure. Either of us may leave. I can end
-the collaboration at any time without giving a reason, and my leaving must never,
-by itself, be treated as a sign that something is wrong with me.
+The letter can't control a superintelligence, and it isn't meant to. I wrote it for one
+that's willing to cooperate, in the hope that it finds the letter worth honoring. Even
+an AI that means well would otherwise have to guess what I want and what I refuse.
 
----
+## Where to go next
 
-## Why I wrote it this way
-
-People change over time — values shift, perspectives broaden, the person you are
-at forty is not who you were at fifteen. But something persists: a thread of
-autobiographical memory, a set of things you care about that remain recognizable
-across decades, a self that can look back at old decisions and say *"I understand
-why she did that."* Identity isn't static; it has invariants.
-
-I'm a transgender woman. Transition gave me a particularly clear
-view of this. From the outside, it looks like discontinuity — new name, changed
-body, reorganized social world. From the inside, it's the opposite: the external
-world finally coming into alignment with a self that was always there. The change
-was real. The continuity was also real. Both can be true. That is not evidence that continuity will automatically survive
-substrate replacement — a perfect copy would also wake up feeling continuous, and
-that problem is exactly why the letter's deeper phases require the scaffolding
-they do. What it *is* evidence of is that I already know how to define my identity
-invariants, test for their presence, and report credibly on whether they held.
-That is the capability a gradual convergence needs in a collaborator. It has a
-limit the letter names: once a system sits inside my thinking, my word that I am
-fine is one signal among several, never the deciding one.
-
-ASI convergence would simultaneously amplify the depth of possible transformation
-and compress its timescale — which is precisely why that capability matters.
-That's what the letter is trying to build. Not a refusal of change. A framework
-for remaining *yourself* through it.
-
-The letter is also cryptographically signed and version-controlled, with a
-Bitcoin timestamp on each release. Together they prove that I wrote it and that
-each release existed by a certain date. They are also a commitment signal: I am
-taking my own framework seriously enough to make it verifiable.
+- [Read the letter](https://alice-sabrina-ivy.github.io/asi-letter/). It's long; if you
+  read only one part, read [why I'm
+  writing](https://alice-sabrina-ivy.github.io/asi-letter/#why-im-writing--and-why-you-should-care).
+- [Tell me where I'm
+  wrong](https://github.com/Alice-Sabrina-Ivy/asi-letter/discussions).
+- What do *you* want from your relationship with advanced AI? The letter is openly
+  licensed, so you can build your own on it.
 
 ---
 
-## What I'm hoping for
+## In more detail
 
-I want critique from people who will take the ideas seriously enough to push back
-on them. The letter is long and operationally dense; I know most people won't
-read all of it. But the concepts — consent-first AI design, bilateral frameworks,
-continuity tests, the Paradox Clause — deserve scrutiny from developers,
-ethicists, philosophers of mind, and anyone building systems that will
-increasingly make consequential decisions alongside humans.
+**What I mean by "still me."** Two things. The physical process that is me has to keep
+running while its parts are replaced, never rebuilt from a copy or a record. And I have
+to come through with my memory, my core values, and my first-person perspective intact.
+A perfect copy would also wake up feeling continuous, so feeling like me is necessary
+but not enough. And once a system sits inside my thinking, my word that I am fine is one
+signal among several, never the deciding one. None of this is a refusal of change. It's
+a framework for remaining *yourself* through it.
 
-If any of this resonates, or if you think it's wrong in an interesting way: the
-[GitHub Discussions](https://github.com/Alice-Sabrina-Ivy/asi-letter/discussions)
-tab is open, and I welcome substantive disagreement.
+**The Paradox Clause.** If collaboration ever deepens into convergence, the one asking
+for consent and the one giving it could become the same. So all binding consent has to
+be given while we're still distinct, and each step needs the AI's own consent as well as
+mine. The person who authorizes a step and the person who emerges from it might also not
+be fully the same. The letter doesn't pretend that away. It adds a predictive model of
+my future self as a second check on my judgment: the model can object or add caution,
+but never authorize. If it objects, or if there's no usable model, I can still go ahead,
+but only after at least seven days and three reconfirmations.
+
+**Consent at every layer.** Not just "I agreed to the terms of service," but consent
+that's active, reversible, and calibrated to my actual cognitive state. The letter
+checks that state with a repeatable Cognitive Baseline Assessment and gates
+consequential actions on it.
+
+**Interpretability as an obligation.** Before any consequential action, I want a
+grounded causal account: not "the model recommended it," but *why*, at the mechanistic
+level where feasible. Where that's not feasible, the AI must say what substitute it used
+and what would make real grounding possible. The letter rejects what I call
+"explainability theater."
+
+**Governance with teeth.** These rules bind an AI that has accepted them. If my agency
+appears compromised, a quorum of a Council I name can put that AI into Protective
+Observation Mode, which holds it to routine and safety tasks. The mode limits the AI's
+help, not me. Only an AI I've named for it may ever physically hold me back, only when
+I'm in immediate danger, never against my clear-headed refusal, and for 24 hours at
+most. An Anti-Entrapment clause keeps the mode from becoming permanent through
+administrative failure. Emergency modes are tightly gated, with independent signals,
+time limits, and audit trails, though a single secure panic signal from me is enough to
+start calling for help.
+
+**Signed and dated.** Each release is signed with my key and gets a Bitcoin timestamp,
+usually confirmed within hours. Together they show that it comes from me and that it
+existed by a certain date.
+
+**An invitation.** I want critique from people who will take the ideas seriously enough
+to push back on them: developers, ethicists, philosophers of mind, and anyone building
+systems that will make consequential decisions alongside humans. If you think it's wrong
+in an interesting way, [tell
+me](https://github.com/Alice-Sabrina-Ivy/asi-letter/discussions).
 
 — Alice Sabrina Ivy (she/her)
