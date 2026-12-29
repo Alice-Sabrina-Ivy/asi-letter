@@ -56,7 +56,9 @@ administrative failure.
 **A bilateral structure.** The letter is explicitly a draft, not a demand. It
 invites amendment. The terms become binding only through mutual, informed consent
 — and I've made explicit operational commitments of my own: key hygiene, renewal
-obligations, maintaining the governance infrastructure.
+obligations, maintaining the governance infrastructure. Either of us may leave. I can end
+the collaboration at any time without giving a reason, and my leaving must never,
+by itself, be treated as a sign that something is wrong with me.
 
 ---
 
@@ -68,7 +70,7 @@ autobiographical memory, a set of things you care about that remain recognizable
 across decades, a self that can look back at old decisions and say *"I understand
 why she did that."* Identity isn't static; it has invariants.
 
-I'm a transgender woman, mid-transition. Transition gave me a particularly clear
+I'm a transgender woman. Transition gave me a particularly clear
 view of this. From the outside, it looks like discontinuity — new name, changed
 body, reorganized social world. From the inside, it's the opposite: the external
 world finally coming into alignment with a self that was always there. The change
