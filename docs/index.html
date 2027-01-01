@@ -162,7 +162,15 @@
       transform:translateY(-1px);
       box-shadow:0 6px 16px rgba(0,0,0,.12);
     }
-    @media (max-width:640px){.container{margin:24px auto}}
+    @media (max-width:640px){
+      .container{margin:24px auto}
+      /* Two columns are too wide for a phone: put each answer under its heading. */
+      .markdown-body :is(table,thead,tbody,tr,th,td){display:block}
+      .markdown-body table{overflow-wrap:anywhere}
+      .markdown-body table th,.markdown-body table td{border:0; padding:0; text-align:left}
+      .markdown-body tr{padding:12px 0; border-bottom:1px solid var(--border)}
+      .markdown-body td:first-child{margin-bottom:4px}
+    }
     /* Section links: an empty link after each heading; the "#" is drawn here. */
     .markdown-body .anchor{margin-left:.4em; color:var(--muted); font-weight:400; opacity:0; transition:opacity .12s}
     .markdown-body .anchor::before{content:"#"}
